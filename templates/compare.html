@@ -1,0 +1,542 @@
+{% extends "base.html" %}
+{% block title %}{{ (selected_procedure_obj.name + ' Price Comparison') if selected_procedure_obj else 'Eye Procedure Price Comparison' }} — EyeCare AI{% endblock %}
+{% block meta_description %}Compare sample eye procedure price ranges in INR across listed hospitals by city on EyeCare AI.{% endblock %}
+{% block og_title %}Eye Procedure Price Comparison — EyeCare AI{% endblock %}
+{% block schema %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "Home", "item": "{{ url_for('main.index', _external=True) }}"},
+    {"@type": "ListItem", "position": 2, "name": "Compare Prices", "item": "{{ url_for('main.compare', _external=True) }}"}
+  ]
+}
+</script>
+{% endblock %}
+{% block head %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+<div class="container py-3">
+  <nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb small mb-0">
+      <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Home</a></li>
+      <li class="breadcrumb-item active" aria-current="page">Compare Prices</li>
+    </ol>
+  </nav>
+  <!-- Header Section -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="badge badge-teal"><i class="bi bi-bar-chart-line-fill me-1"></i> Cost Transparency</span>
+        <span class="badge bg-light text-muted border">Sample prices for demo</span>
+      </div>
+      <h1 class="h2 fw-bold mb-1"><i class="bi bi-tags text-teal me-2"></i>Procedure Price Comparison</h1>
+      <p class="text-muted small mb-0">Compare sample procedure price ranges across hospital listings by city.</p>
+    </div>
+    {% if selected_procedure_obj %}
+      <div class="mt-2 mt-md-0">
+        <a href="{{ url_for('main.compare') }}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-arrow-counterclockwise me-1"></i> Reset Selection
+        </a>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Selector Form Card -->
+  <div class="card p-4 mb-4 border-0 shadow-sm bg-white">
+    <form method="GET" action="{{ url_for('main.compare') }}" class="row g-3 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label small fw-bold text-secondary mb-1">
+          <i class="bi bi-clipboard2-pulse text-teal me-1"></i> Select Procedure to Compare *
+        </label>
+        <select name="procedure" class="form-select shadow-none" required>
+          <option value="">-- Choose Eye Procedure --</option>
+          {% for p in procedures %}
+            <option value="{{ p.id }}" {% if selected_procedure == p.id %}selected{% endif %}>
+              {{ p.name }} ({{ p.category }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label small fw-bold text-secondary mb-1">
+          <i class="bi bi-geo-alt text-teal me-1"></i> Filter by City (Optional)
+        </label>
+        <select name="city" class="form-select shadow-none">
+          <option value="">All Available Cities</option>
+          {% for c in cities %}
+            <option value="{{ c }}" {% if selected_city == c %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-3">
+        <button type="submit" class="btn btn-primary w-100 py-2">
+          <i class="bi bi-arrow-left-right me-1"></i> Compare Prices
+        </button>
+      </div>
+    </form>
+  </div>
+
+  {% if selected_procedure_obj %}
+    {% if results %}
+      <!-- Price Summary Statistics Cards -->
+      {% set min_list = [] %}
+      {% set max_list = [] %}
+      {% for r in results %}
+        {% set _ = min_list.append(r.price_min) %}
+        {% set _ = max_list.append(r.price_max) %}
+      {% endfor %}
+      {% set lowest_price = min_list|min %}
+      {% set highest_price = max_list|max %}
+      {% set avg_min = (min_list|sum / min_list|length)|round|int %}
+      {% set avg_max = (max_list|sum / max_list|length)|round|int %}
+
+      <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-lg-3">
+          <div class="stat-card h-100">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="stat-card-label">Lowest Starting Price</span>
+              <div class="stat-card-icon bg-success-subtle text-success">
+                <i class="bi bi-tag-fill"></i>
+              </div>
+            </div>
+            <div class="stat-card-value text-success">₹{{ "{:,}".format(lowest_price) }}</div>
+            <div class="text-muted small mt-1 text-truncate">
+              Lowest listed starting price: <strong>{{ results[0].hospital.name }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+          <div class="stat-card h-100">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="stat-card-label">Average Price Range</span>
+              <div class="stat-card-icon bg-info-subtle text-info">
+                <i class="bi bi-calculator-fill"></i>
+              </div>
+            </div>
+            <div class="stat-card-value" style="font-size: 1.35rem;">
+              ₹{{ "{:,}".format(avg_min) }} - ₹{{ "{:,}".format(avg_max) }}
+            </div>
+            <div class="text-muted small mt-1">Across all matching hospitals</div>
+          </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+          <div class="stat-card h-100">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="stat-card-label">Highest Estimate</span>
+              <div class="stat-card-icon bg-danger-subtle text-danger">
+                <i class="bi bi-graph-up-arrow"></i>
+              </div>
+            </div>
+            <div class="stat-card-value text-dark">₹{{ "{:,}".format(highest_price) }}</div>
+            <div class="text-muted small mt-1">Maximum premium rate</div>
+          </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+          <div class="stat-card h-100">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="stat-card-label">Hospitals Offering</span>
+              <div class="stat-card-icon bg-primary-subtle text-teal">
+                <i class="bi bi-hospital-fill"></i>
+              </div>
+            </div>
+            <div class="stat-card-value text-teal">{{ results|length }}</div>
+            <div class="text-muted small mt-1">
+              {% if selected_city %}In {{ selected_city }}{% else %}Across all cities{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chart Card Section -->
+      <div class="card border-0 bg-white shadow-sm p-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom">
+          <div>
+            <h5 class="fw-bold mb-1">
+              <i class="bi bi-bar-chart-fill text-teal me-2"></i>{{ selected_procedure_obj.name }} &mdash; Hospital Price Comparison
+            </h5>
+            <p class="text-muted small mb-0">
+              Comparing Minimum Starting Price and Maximum Rate. Hospital names are straight, clean, and unslanted.
+            </p>
+          </div>
+          
+          <!-- View Toggle: Column vs Horizontal -->
+          <div class="d-flex align-items-center gap-2 mt-2 mt-sm-0">
+            <div class="btn-group btn-group-sm" role="group" aria-label="Chart Orientation">
+              <button type="button" class="btn btn-outline-primary active" id="btnColumnChart">
+                <i class="bi bi-bar-chart-fill me-1"></i> Columns
+              </button>
+              <button type="button" class="btn btn-outline-primary" id="btnHorizontalChart">
+                <i class="bi bi-distribute-horizontal me-1"></i> Horizontal
+              </button>
+            </div>
+            <span class="badge badge-teal ms-1"><i class="bi bi-check2-circle me-1"></i>{{ results|length }} Centers</span>
+          </div>
+        </div>
+
+        <!-- Responsive Chart Canvas with generous breathing room (Never Chopped!) -->
+        <div id="chartContainerWrapper" class="w-100" style="position: relative; height: 380px; min-height: 340px;">
+          <canvas id="priceComparisonChart"></canvas>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top text-muted small">
+          <div><i class="bi bi-info-circle me-1"></i> Click legend items above to toggle Minimum or Maximum bars.</div>
+          <div>All figures in Indian Rupees (₹ INR)</div>
+        </div>
+      </div>
+
+      <!-- Price Table Section -->
+      <div class="card border-0 bg-white shadow-sm">
+        <div class="card-header bg-white border-bottom py-3 d-flex flex-wrap justify-content-between align-items-center">
+          <div>
+            <h5 class="fw-bold mb-0">
+              <i class="bi bi-table text-teal me-2"></i>Ranked Hospitals Offering {{ selected_procedure_obj.name }}
+            </h5>
+            <small class="text-muted">Sorted automatically by lowest starting price</small>
+          </div>
+          <span class="badge bg-success-subtle text-success border border-success-subtle mt-2 mt-sm-0">
+            <i class="bi bi-sort-numeric-down me-1"></i> Sorted by Minimum Price
+          </span>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th style="width: 80px;">Rank</th>
+                  <th>Hospital Center</th>
+                  <th>Location</th>
+                  <th>Starting Price (Min)</th>
+                  <th>Maximum Estimate</th>
+                  <th>Price Range (Min - Max)</th>
+                  <th class="text-end" style="width: 130px;">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for hp in results %}
+                  <tr class="{% if loop.first %}table-cheapest{% endif %}">
+                    <td>
+                      {% if loop.first %}
+                        <span class="badge bg-success shadow-sm">
+                          <i class="bi bi-trophy-fill me-1"></i>#1 Best
+                        </span>
+                      {% else %}
+                        <span class="badge bg-light text-dark border">#{{ loop.index }}</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      <div class="fw-bold text-dark">{{ hp.hospital.name }}</div>
+                      <div class="text-muted small">
+                        {% if hp.hospital.phone %}<i class="bi bi-telephone me-1" aria-hidden="true"></i>{{ hp.hospital.phone }}{% else %}Hospital listing{% endif %}
+                      </div>
+                    </td>
+                    <td>
+                      <span class="badge bg-light text-dark border"><i class="bi bi-geo-alt me-1 text-teal"></i>{{ hp.hospital.city }}</span>
+                    </td>
+                    <td>
+                      <span class="fw-bold text-success fs-6">₹{{ "{:,}".format(hp.price_min) }}</span>
+                    </td>
+                    <td>
+                      <span class="fw-bold text-dark fs-6">₹{{ "{:,}".format(hp.price_max) }}</span>
+                    </td>
+                    <td>
+                      <div class="small text-muted">₹{{ "{:,}".format(hp.price_min) }} &ndash; ₹{{ "{:,}".format(hp.price_max) }}</div>
+                      <div class="progress mt-1" style="height: 4px; max-width: 140px;">
+                        <div class="progress-bar bg-teal-gradient" role="progressbar" style="width: {{ ((hp.price_min / highest_price) * 100)|round|int }}%;"></div>
+                      </div>
+                    </td>
+                    <td class="text-end">
+                      {% if current_user.is_authenticated and current_user.role == 'patient' %}
+                        <a href="{{ url_for('patient.book_appointment', hospital_id=hp.hospital_id, procedure=hp.procedure_id) }}" class="btn btn-sm btn-primary">
+                          <i class="bi bi-calendar-plus me-1"></i> Book
+                        </a>
+                      {% else %}
+                        <a href="{{ url_for('auth.login', next=url_for('patient.book_appointment', hospital_id=hp.hospital_id, procedure=hp.procedure_id)) }}" class="btn btn-sm btn-primary">
+                          <i class="bi bi-calendar-plus me-1"></i> Book
+                        </a>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="card p-5 text-center bg-white border-0 shadow-sm">
+        <i class="bi bi-building-slash fs-1 text-muted mb-3"></i>
+        <h4 class="fw-bold">No Matching Hospitals Found</h4>
+        <p class="text-muted col-md-6 mx-auto">
+          No hospital listings offering <strong>{{ selected_procedure_obj.name }}</strong> match the chosen city filter ({{ selected_city }}).
+          Try selecting "All Available Cities" to view options nationwide.
+        </p>
+        <div>
+          <a href="{{ url_for('main.compare', procedure=selected_procedure) }}" class="btn btn-outline-primary">
+            <i class="bi bi-globe me-1"></i> View in All Cities
+          </a>
+        </div>
+      </div>
+    {% endif %}
+  {% else %}
+    <!-- Empty State Prompt -->
+    <div class="card p-5 text-center bg-white border-0 shadow-sm">
+      <div class="rounded-circle bg-teal-gradient d-inline-flex p-3 text-white mb-3 mx-auto shadow-sm" style="width: 64px; height: 64px; align-items: center; justify-content: center;">
+        <i class="bi bi-tags fs-2"></i>
+      </div>
+      <h4 class="fw-bold mb-2">Select a Procedure to Compare</h4>
+      <p class="text-muted col-md-6 mx-auto mb-4">
+        Choose a procedure to compare sample INR price ranges across hospital listings.
+      </p>
+      <div class="d-flex flex-wrap gap-2 justify-content-center">
+        {% for p in procedures[:4] %}
+          <a href="{{ url_for('main.compare', procedure=p.id) }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-search me-1"></i> {{ p.name }}
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if selected_procedure_obj and results %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const chartCanvas = document.getElementById('priceComparisonChart');
+  if (!chartCanvas) return;
+
+  // Raw hospital data (properly JSON-encoded to prevent HTML entity escaping like &amp;)
+  const rawHospitalNames = {{ results|map(attribute='hospital.name')|list|tojson }};
+  const cities = {{ results|map(attribute='hospital.city')|list|tojson }};
+  const minPrices = {{ results|map(attribute='price_min')|list|tojson }};
+  const maxPrices = {{ results|map(attribute='price_max')|list|tojson }};
+
+  // Create clean, readable labels: [Short Name, "📍 City"]
+  // By splitting into 2 short lines, labels remain 100% horizontal without slanting!
+  const formattedLabels = rawHospitalNames.map((name, i) => {
+    // Shorten overly verbose institutional names for crisp axis display
+    let shortName = name
+      .replace("Institute of Vitreo-Retina & Eye Care", "Eye Care")
+      .replace("Institute & Laser Center", "Institute")
+      .replace("Retinal Eye Foundation", "Eye Foundation")
+      .replace("City Eye & Retina Clinic", "City Eye Clinic")
+      .replace("Retina & Cornea Hospital", "Eye Hospital");
+    return [shortName, '📍 ' + cities[i]];
+  });
+
+  let currentOrientation = 'x'; // Default: Vertical Columns ('x'), 'y' for Horizontal Bars
+  let priceChart = null;
+
+  function buildChart(orientation) {
+    if (priceChart) {
+      priceChart.destroy();
+    }
+
+    const container = document.getElementById('chartContainerWrapper');
+    if (orientation === 'y') {
+      // Horizontal mode: dynamic height based on number of hospitals
+      const dynHeight = Math.max(300, (formattedLabels.length * 62) + 80);
+      container.style.height = dynHeight + 'px';
+    } else {
+      // Vertical Column mode: stable, spacious 380px height (never chopped!)
+      container.style.height = '380px';
+    }
+
+    const isHorizontal = (orientation === 'y');
+
+    priceChart = new Chart(chartCanvas, {
+      type: 'bar',
+      indexAxis: orientation,
+      data: {
+        labels: formattedLabels,
+        datasets: [
+          {
+            label: 'Min Starting Price',
+            data: minPrices,
+            backgroundColor: '#0d9488',
+            hoverBackgroundColor: '#0f766e',
+            borderColor: '#0d9488',
+            borderWidth: 1,
+            borderRadius: isHorizontal ? 6 : { topLeft: 6, topRight: 6 },
+            maxBarThickness: isHorizontal ? 22 : 36,
+            barPercentage: 0.82,
+            categoryPercentage: 0.76
+          },
+          {
+            label: 'Max Estimated Rate',
+            data: maxPrices,
+            backgroundColor: '#0284c7',
+            hoverBackgroundColor: '#0369a1',
+            borderColor: '#0284c7',
+            borderWidth: 1,
+            borderRadius: isHorizontal ? 6 : { topLeft: 6, topRight: 6 },
+            maxBarThickness: isHorizontal ? 22 : 36,
+            barPercentage: 0.82,
+            categoryPercentage: 0.76
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: {
+          padding: {
+            top: 15,
+            bottom: 10,
+            left: 10,
+            right: 15
+          }
+        },
+        scales: {
+          x: {
+            // In Column mode (orientation 'x'), X is the hospital axis
+            // In Horizontal mode (orientation 'y'), X is the price axis
+            type: isHorizontal ? 'linear' : 'category',
+            beginAtZero: true,
+            grid: {
+              color: isHorizontal ? '#f1f5f9' : 'transparent',
+              drawBorder: false
+            },
+            ticks: {
+              // KEY FIX: maxRotation: 0 & minRotation: 0 forces labels to stay 100% HORIZONTAL (NEVER SLANTED!)
+              maxRotation: 0,
+              minRotation: 0,
+              autoSkip: false,
+              color: '#334155',
+              font: {
+                size: 11,
+                weight: '600'
+              },
+              callback: function(value) {
+                if (isHorizontal) {
+                  // Format currency on X-axis for horizontal mode
+                  if (value >= 1000) return '₹' + (value / 1000).toLocaleString('en-IN') + 'k';
+                  return '₹' + Number(value).toLocaleString('en-IN');
+                }
+                // Return hospital label directly in column mode
+                return this.getLabelForValue(value);
+              }
+            },
+            title: {
+              display: isHorizontal,
+              text: 'Estimated Procedure Cost (₹ INR)',
+              color: '#64748b',
+              font: { size: 12, weight: '600' },
+              padding: { top: 6 }
+            }
+          },
+          y: {
+            // In Column mode (orientation 'x'), Y is the price axis
+            // In Horizontal mode (orientation 'y'), Y is the hospital axis
+            type: isHorizontal ? 'category' : 'linear',
+            beginAtZero: true,
+            grid: {
+              color: isHorizontal ? 'transparent' : '#f1f5f9',
+              drawBorder: false
+            },
+            ticks: {
+              autoSkip: false,
+              color: '#334155',
+              font: {
+                size: 11,
+                weight: '600'
+              },
+              callback: function(value) {
+                if (!isHorizontal) {
+                  // Format currency on Y-axis for standard column mode
+                  if (value >= 1000) return '₹' + (value / 1000).toLocaleString('en-IN') + 'k';
+                  return '₹' + Number(value).toLocaleString('en-IN');
+                }
+                return this.getLabelForValue(value);
+              }
+            },
+            title: {
+              display: !isHorizontal,
+              text: 'Procedure Cost in Rupees (₹ INR)',
+              color: '#64748b',
+              font: { size: 12, weight: '600' },
+              padding: { bottom: 6 }
+            }
+          }
+        },
+        plugins: {
+          legend: {
+            position: 'top',
+            align: 'end',
+            labels: {
+              boxWidth: 14,
+              boxHeight: 14,
+              borderRadius: 3,
+              useBorderRadius: true,
+              color: '#1e293b',
+              font: {
+                size: 12,
+                weight: '600'
+              },
+              padding: 16
+            }
+          },
+          tooltip: {
+            backgroundColor: '#0f172a',
+            titleColor: '#ffffff',
+            bodyColor: '#e2e8f0',
+            borderColor: '#334155',
+            borderWidth: 1,
+            padding: 12,
+            cornerRadius: 8,
+            boxPadding: 6,
+            callbacks: {
+              title: function(items) {
+                if (!items.length) return '';
+                const idx = items[0].dataIndex;
+                return rawHospitalNames[idx] + ' (' + cities[idx] + ')';
+              },
+              label: function(context) {
+                const val = context.raw || 0;
+                return ' ' + context.dataset.label + ': ₹' + Number(val).toLocaleString('en-IN');
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  // Initial render as Vertical Column Chart (standard, unslanted, prices on vertical Y-axis)
+  buildChart('x');
+
+  // Interactive View Toggle Handler
+  const btnCol = document.getElementById('btnColumnChart');
+  const btnHoriz = document.getElementById('btnHorizontalChart');
+
+  if (btnCol && btnHoriz) {
+    btnCol.addEventListener('click', function() {
+      if (currentOrientation === 'x') return;
+      currentOrientation = 'x';
+      btnCol.classList.add('active');
+      btnHoriz.classList.remove('active');
+      buildChart('x');
+    });
+
+    btnHoriz.addEventListener('click', function() {
+      if (currentOrientation === 'y') return;
+      currentOrientation = 'y';
+      btnHoriz.classList.add('active');
+      btnCol.classList.remove('active');
+      buildChart('y');
+    });
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

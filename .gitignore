@@ -1,0 +1,40 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+.venv
+env/
+venv/
+ENV/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+.secrets/
+
+# Local databases and generated patient data
+*.db
+*.sqlite
+*.sqlite3
+instance/
+static/uploads/
+static/heatmaps/
+static/reports/
+*.log
+
+# Local-only assets
+.impeccable/
+unslop-story/
+unslop-story.mp4
+
+ml/dr_model.keras
+*.pptx
+*.pdf

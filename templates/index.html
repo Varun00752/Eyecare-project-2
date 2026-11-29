@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}Diabetic Retinopathy Screening &amp; Eye Care | EyeCare AI{% endblock %}
+{% block meta_description %}Upload a retinal image for an AI-assisted diabetic retinopathy screening, then compare eye-care prices and find hospitals.{% endblock %}
+{% block og_title %}Diabetic Retinopathy Screening &amp; Eye Care | EyeCare AI{% endblock %}
+{% block schema %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "EyeCare AI",
+  "url": "{{ url_for('main.index', _external=True) }}",
+  "description": "AI-assisted diabetic retinopathy screening with a hospital directory and procedure price comparison."
+}
+</script>
+{% endblock %}
+{% block content %}
+<section class="home-hero">
+  <div class="container home-hero__grid">
+    <div class="home-hero__copy">
+      <p class="home-eyebrow"><i class="bi bi-eye" aria-hidden="true"></i> 5 DR grades · for patients</p>
+      <h1>Diabetic retinopathy screening</h1>
+      <p class="home-hero__lead">
+        Upload a retinal image for a 0–4 screening result, a heatmap, and next-step guidance.
+      </p>
+      <div class="home-hero__actions">
+        {% if current_user.is_authenticated and current_user.role == 'patient' %}
+          <a href="{{ url_for('patient.scan_new') }}" class="btn btn-primary btn-lg">
+            <i class="bi bi-camera me-2" aria-hidden="true"></i>Start a retinal scan
+          </a>
+        {% elif not current_user.is_authenticated %}
+          <a href="{{ url_for('auth.register_patient') }}" class="btn btn-primary btn-lg">
+            <i class="bi bi-person-plus me-2" aria-hidden="true"></i>Create a patient account
+          </a>
+        {% else %}
+          <a href="{{ url_for('main.hospitals') }}" class="btn btn-primary btn-lg">
+            <i class="bi bi-hospital me-2" aria-hidden="true"></i>Find eye hospitals
+          </a>
+        {% endif %}
+        <a href="{{ url_for('main.compare') }}" class="btn btn-outline-primary btn-lg">
+          Compare procedure prices
+        </a>
+      </div>
+    </div>
+
+    <aside class="home-preview" aria-labelledby="screening-preview-title">
+      <div class="home-preview__head">
+        <div class="home-preview__brand">
+          <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="">
+          <span>EyeCare AI</span>
+        </div>
+        <span class="home-preview__tag">Screening overview</span>
+      </div>
+      <h2 id="screening-preview-title">Five DR grades</h2>
+      <div class="home-grade-scale" aria-label="Diabetic retinopathy grading scale">
+        <div class="home-grade">
+          <span class="home-grade__number">0</span>
+          <span class="home-grade__label">No DR</span>
+        </div>
+        <div class="home-grade">
+          <span class="home-grade__number">1</span>
+          <span class="home-grade__label">Mild</span>
+        </div>
+        <div class="home-grade">
+          <span class="home-grade__number">2</span>
+          <span class="home-grade__label">Moderate</span>
+        </div>
+        <div class="home-grade">
+          <span class="home-grade__number">3</span>
+          <span class="home-grade__label">Severe</span>
+        </div>
+        <div class="home-grade">
+          <span class="home-grade__number">4</span>
+          <span class="home-grade__label">Proliferative DR</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="home-section home-section--white">
+  <div class="container">
+    <div class="home-section__heading">
+      <p class="home-kicker">Screening and care</p>
+      <h2>Eye-care tools in one place</h2>
+      <p>Review a screening, compare sample prices, and find a hospital for an appointment.</p>
+    </div>
+    <div class="row g-3 g-lg-4">
+      <div class="col-md-6 col-lg-4">
+        <article class="home-feature-card">
+          <div class="home-feature-icon"><i class="bi bi-eye" aria-hidden="true"></i></div>
+          <h3>Review a retinal scan</h3>
+          <p>See the screening grade, confidence, heatmap, and care guidance together.</p>
+          {% if current_user.is_authenticated and current_user.role == 'patient' %}
+            <a class="home-feature-link" href="{{ url_for('patient.scan_new') }}">Start a scan <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+          {% elif not current_user.is_authenticated %}
+            <a class="home-feature-link" href="{{ url_for('auth.login') }}">Sign in to scan <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+          {% endif %}
+        </article>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <article class="home-feature-card">
+          <div class="home-feature-icon"><i class="bi bi-currency-rupee" aria-hidden="true"></i></div>
+          <h3>Compare procedure prices</h3>
+          <p>Check sample INR price ranges by procedure and city before booking.</p>
+          <a class="home-feature-link" href="{{ url_for('main.compare') }}">Compare prices <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        </article>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <article class="home-feature-card">
+          <div class="home-feature-icon"><i class="bi bi-hospital" aria-hidden="true"></i></div>
+          <h3>Find an eye hospital</h3>
+          <p>Browse hospital listings by city and the procedures they offer.</p>
+          <a class="home-feature-link" href="{{ url_for('main.hospitals') }}">Find hospitals <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="home-section home-section--soft">
+  <div class="container">
+    <div class="home-section__heading">
+      <p class="home-kicker">How it works</p>
+      <h2>From image to follow-up</h2>
+      <p>Each step connects the screening result with practical information for care.</p>
+    </div>
+    <div class="row g-3 g-lg-4">
+      <div class="col-md-4">
+        <article class="home-step-card">
+          <span class="home-step-number">1</span>
+          <h3>Upload a retinal image</h3>
+          <p>Choose a fundus image for the diabetic retinopathy screening flow.</p>
+        </article>
+      </div>
+      <div class="col-md-4">
+        <article class="home-step-card">
+          <span class="home-step-number">2</span>
+          <h3>Review the screening</h3>
+          <p>Read the grade, confidence, heatmap, and guidance on the result page.</p>
+        </article>
+      </div>
+      <div class="col-md-4">
+        <article class="home-step-card">
+          <span class="home-step-number">3</span>
+          <h3>Plan a next step</h3>
+          <p>Compare sample procedure prices or book an appointment with a listed hospital.</p>
+        </article>
+      </div>
+    </div>
+    <div class="home-disclaimer" role="note">
+      <i class="bi bi-shield-check" aria-hidden="true"></i>
+      <p class="mb-0"><strong>Medical notice:</strong> This is an AI screening aid, not a medical diagnosis. Please consult a qualified ophthalmologist.</p>
+    </div>
+  </div>
+</section>
+
+<section class="home-section home-section--white">
+  <div class="container">
+    <div class="home-section__heading">
+      <p class="home-kicker">Patient information</p>
+      <h2>Questions about screening and prices</h2>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <article class="home-faq-card">
+          <h3>What does the screening show?</h3>
+          <p class="mb-0">It returns a diabetic retinopathy grade from 0 to 4, with confidence information and a heatmap.</p>
+        </article>
+      </div>
+      <div class="col-md-6">
+        <article class="home-faq-card">
+          <h3>Are the listed prices exact quotes?</h3>
+          <p class="mb-0">No. Prices are sample INR ranges for demonstration. Confirm current costs directly with a hospital.</p>
+        </article>
+      </div>
+      <div class="col-md-6">
+        <article class="home-faq-card">
+          <h3>Can I download a report?</h3>
+          <p class="mb-0">A patient can download a PDF report from an individual screening result.</p>
+        </article>
+      </div>
+      <div class="col-md-6">
+        <article class="home-faq-card">
+          <h3>Is the screening a diagnosis?</h3>
+          <p class="mb-0">No. A qualified ophthalmologist should assess your eye health and advise on treatment.</p>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="home-section home-section--soft">
+  <div class="container">
+    <div class="home-close d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-4">
+      <div>
+        <h2>Start with a retinal scan</h2>
+        <p>Create a patient account to upload an image and review the screening report.</p>
+      </div>
+      {% if current_user.is_authenticated and current_user.role == 'patient' %}
+        <a href="{{ url_for('patient.scan_new') }}" class="btn btn-light btn-lg flex-shrink-0">Start a scan</a>
+      {% elif not current_user.is_authenticated %}
+        <a href="{{ url_for('auth.register_patient') }}" class="btn btn-light btn-lg flex-shrink-0">Create a patient account</a>
+      {% else %}
+        <a href="{{ url_for('main.hospitals') }}" class="btn btn-light btn-lg flex-shrink-0">Find eye hospitals</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

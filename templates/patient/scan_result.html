@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Scan Result #{{ scan.id }} - EyeCare AI{% endblock %}
+{% block content %}
+<div class="container py-2">
+  <!-- Demo Mode Banner (only displayed if scan was generated in demo mode) -->
+  {% if scan.is_demo or is_demo %}
+  <div class="demo-banner d-flex align-items-center mb-4">
+    <i class="bi bi-info-circle-fill fs-4 me-3"></i>
+    <div>
+      <span class="badge bg-warning text-dark text-uppercase me-2">DEMO MODE</span>
+      <strong>DEMO MODE - model not loaded:</strong> Results generated using demo fallback mode. This is an educational demonstration.
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Mandatory AI Medical Disclaimer Banner -->
+  <div class="medical-disclaimer-box mb-4 d-flex align-items-center">
+    <i class="bi bi-shield-exclamation fs-3 me-3 text-primary"></i>
+    <div>
+      <h6 class="fw-bold mb-1">Medical Disclaimer</h6>
+      <p class="mb-0 small">This is an AI screening aid, not a medical diagnosis. Please consult a qualified ophthalmologist.</p>
+    </div>
+  </div>
+
+  <!-- Header & Actions -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+    <div>
+      <span class="badge bg-secondary mb-1">Scan Reference #{{ scan.id }}</span>
+      <h2 class="fw-bold mb-0">Diabetic Retinopathy Screening Analysis</h2>
+      <p class="text-muted small mb-0">Analyzed on {{ scan.created_at.strftime('%d %B %Y at %I:%M %p') }} &bull; Patient: {{ scan.patient.user.name }}</p>
+    </div>
+    <div class="d-flex gap-2 mt-3 mt-md-0">
+      {% if not is_hospital_view %}
+        <a href="{{ url_for('patient.download_pdf', scan_id=scan.id) }}" class="btn btn-outline-danger shadow-sm">
+          <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF Report
+        </a>
+        <a href="{{ url_for('main.hospitals') }}" class="btn btn-primary shadow-sm">
+          <i class="bi bi-calendar2-plus me-1"></i> Book Specialist Consultation
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <!-- Visual Images: Original and Grad-CAM side-by-side -->
+    <div class="col-lg-6">
+      <div class="card border-0 shadow-sm bg-white p-3 h-100">
+        <h5 class="fw-bold mb-3"><i class="bi bi-eye text-teal me-2"></i>Retinal Imagery & Explainability</h5>
+        <div class="row g-3">
+          <div class="col-6 text-center">
+            <div class="p-2 border rounded bg-light">
+              <div class="small fw-semibold text-muted mb-2">Original Fundus Image</div>
+              <img src="{{ url_for('serve_upload', filename=scan.image_path) }}" alt="Original Fundus" class="img-fluid rounded" style="max-height: 220px; object-fit: contain;">
+            </div>
+          </div>
+          <div class="col-6 text-center">
+            <div class="p-2 border rounded bg-light">
+              <div class="small fw-semibold text-muted mb-2">Grad-CAM Heatmap Overlay</div>
+              {% if scan.heatmap_path %}
+                <img src="{{ url_for('serve_heatmap', filename=scan.heatmap_path) }}" alt="Grad-CAM Heatmap" class="img-fluid rounded" style="max-height: 220px; object-fit: contain;">
+              {% else %}
+                <div class="text-muted p-4 small">Heatmap not available</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        <div class="mt-3 p-2 bg-light rounded text-muted small">
+          <i class="bi bi-info-circle me-1"></i> <strong>Grad-CAM Explanation:</strong> Red/warm highlighted zones indicate focal retinal areas (such as microvascular anomalies, hemorrhages, or exudates) that contributed most to the AI model's assessment.
+        </div>
+      </div>
+    </div>
+
+    <!-- Prediction Results, Severity Badge, Confidence & Class Probabilities -->
+    <div class="col-lg-6">
+      <div class="card border-0 shadow-sm bg-white p-4 h-100">
+        <h5 class="fw-bold mb-3"><i class="bi bi-cpu text-teal me-2"></i>AI Clinical Findings</h5>
+
+        <!-- Grade Badge -->
+        <div class="p-3 rounded-3 mb-3 border d-flex align-items-center justify-content-between
+          {% if scan.predicted_grade == 0 %} bg-success-subtle border-success
+          {% elif scan.predicted_grade == 1 %} bg-info-subtle border-info
+          {% elif scan.predicted_grade == 2 %} bg-warning-subtle border-warning
+          {% elif scan.predicted_grade == 3 %} bg-danger-subtle border-warning
+          {% else %} bg-danger-subtle border-danger
+          {% endif %}">
+          <div>
+            <div class="small text-uppercase fw-bold text-muted">Predicted Severity</div>
+            <h3 class="fw-bold mb-0">Grade {{ scan.predicted_grade }}: {{ scan.predicted_label }}</h3>
+          </div>
+          <div>
+            {% if scan.predicted_grade == 0 %}
+              <span class="badge bg-success fs-6">No DR</span>
+            {% elif scan.predicted_grade == 1 %}
+              <span class="badge bg-info text-dark fs-6">Mild NPDR</span>
+            {% elif scan.predicted_grade == 2 %}
+              <span class="badge bg-warning text-dark fs-6">Moderate NPDR</span>
+            {% elif scan.predicted_grade == 3 %}
+              <span class="badge bg-orange text-white fs-6" style="background-color: #ea580c;">Severe NPDR</span>
+            {% else %}
+              <span class="badge bg-danger fs-6">Proliferative DR</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Confidence Progress Bar -->
+        <div class="mb-4">
+          <div class="d-flex justify-content-between small fw-bold mb-1">
+            <span>Model Confidence</span>
+            <span>{{ "%.1f"|format(scan.confidence * 100) }}%</span>
+          </div>
+          <div class="progress" style="height: 12px;">
+            <div class="progress-bar bg-teal-gradient" role="progressbar" style="width: {{ scan.confidence * 100 }}%;" aria-valuenow="{{ scan.confidence * 100 }}" aria-valuemin="0" aria-valuemax="100"></div>
+          </div>
+        </div>
+
+        <!-- Clinical Advice Box -->
+        <div class="p-3 rounded bg-light border mb-3">
+          <h6 class="fw-bold mb-1"><i class="bi bi-clipboard2-pulse text-primary me-2"></i>Recommended Clinical Action</h6>
+          <p class="mb-0 text-dark">{{ advice }}</p>
+        </div>
+
+        <!-- 5-Class Probabilities if available -->
+        {% if probs %}
+          <div class="mt-2">
+            <h6 class="fw-bold text-muted small mb-2">Class Probability Distribution:</h6>
+            {% set class_names = ["0: No DR", "1: Mild", "2: Moderate", "3: Severe", "4: Proliferative"] %}
+            {% for p in probs %}
+              <div class="d-flex align-items-center mb-1 small">
+                <span style="width: 140px;" class="text-truncate">{{ class_names[loop.index0] }}</span>
+                <div class="progress flex-grow-1 mx-2" style="height: 8px;">
+                  <div class="progress-bar {% if loop.index0 == scan.predicted_grade %}bg-primary{% else %}bg-secondary{% endif %}" style="width: {{ p * 100 }}%;"></div>
+                </div>
+                <span style="width: 45px;" class="text-end text-muted">{{ "%.1f"|format(p * 100) }}%</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Recommended Hospitals for Grade >= 2 -->
+  {% if scan.predicted_grade >= 2 %}
+    <div class="card border-0 shadow-sm bg-white p-4 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <div>
+          <span class="badge bg-danger-subtle text-danger mb-1"><i class="bi bi-shield-plus me-1"></i>Grade {{ scan.predicted_grade }} Action Plan</span>
+          <h4 class="fw-bold mb-0">Recommended Ophthalmology Centers for DR Care</h4>
+          <p class="text-muted small mb-0">Specialized vitreoretinal departments offering laser photocoagulation and anti-VEGF injections</p>
+        </div>
+        <span class="badge bg-light text-secondary border">Sample prices for demo</span>
+      </div>
+
+      {% if recommended_hospitals %}
+        <div class="row g-3">
+          {% for h in recommended_hospitals %}
+            <div class="col-md-6 col-lg-4">
+              <div class="card h-100 border p-3 bg-light">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <span class="badge badge-teal"><i class="bi bi-check-circle me-1"></i>Approved listing</span>
+                  <span class="badge bg-white text-dark border">{{ h.city }}</span>
+                </div>
+                <h6 class="fw-bold text-dark mb-1">{{ h.name }}</h6>
+                <p class="text-muted small mb-2"><i class="bi bi-pin-map me-1"></i>{{ h.address or h.city }}</p>
+                <div class="mt-auto d-flex gap-2">
+                  <a href="{{ url_for('main.hospital_detail', hospital_id=h.id) }}" class="btn btn-sm btn-outline-primary flex-grow-1">Details</a>
+                  <a href="{{ url_for('patient.book_appointment', hospital_id=h.id, scan_id=scan.id) }}" class="btn btn-sm btn-primary">Book</a>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted mb-0">No approved partner hospitals currently matching this specialty.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
