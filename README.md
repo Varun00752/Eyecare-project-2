@@ -26,7 +26,7 @@ pip install -r requirements.txt
 ### 2. Seed Sample Database
 Populates the administrator account, 6 pre-approved partner hospitals in Bengaluru, Chennai, Hyderabad, and Mumbai with varied sample procedure price ranges, and a sample patient:
 
-Set `SEED_ADMIN_PASSWORD`, `SEED_PATIENT_PASSWORD`, and `SEED_HOSPITAL_PASSWORD` in your shell first. There are no built-in seed passwords; all sample hospital accounts use the hospital password you provide. Verification scripts that test a second patient also read `TEST_PATIENT2_PASSWORD`.
+Before seeding a new database, set `SEED_ADMIN_PASSWORD`, `SEED_PATIENT_PASSWORD`, and `SEED_HOSPITAL_PASSWORD` in your shell. Set them to the demo-only values shown on the login page if those displayed credentials should work. Verification scripts that create a second patient also need `TEST_PATIENT2_PASSWORD`.
 
 ```bash
 python seed.py
@@ -44,12 +44,22 @@ Open your browser and navigate to: **[http://127.0.0.1:5000](http://127.0.0.1:50
 - Local development generates a random key when `SECRET_KEY` is unset; sessions expire when the app restarts.
 - `.env` files, local databases, private keys, and runtime uploads, heatmaps, and reports are excluded from Git.
 - `.env.example` is a placeholder reference only; Flask does not load it automatically.
+- The login page displays demo credentials for local demonstration only. Never reuse them for real accounts or production data.
 
 ---
 
 ## Seeded Demo Accounts
 
-The local seed process creates `admin@eyecare.com`, `patient@eyecare.com`, and sample hospital accounts. Use the passwords set through `SEED_ADMIN_PASSWORD`, `SEED_PATIENT_PASSWORD`, and `SEED_HOSPITAL_PASSWORD`. Never reuse production passwords for demo accounts.
+| Role | Email | Password | Access & Permissions |
+|---|---|---|---|
+| **Admin** | `admin@eyecare.com` | `SEED_ADMIN_PASSWORD` | Hospital approvals/rejections, master procedures catalog management, system stats dashboard |
+| **Patient** | `patient@eyecare.com` | `SEED_PATIENT_PASSWORD` | Upload retinal scans, view Grad-CAM heatmaps, download PDF reports, book & cancel appointments |
+| **Hospital** | `hospital1@eyecare.com` | `SEED_HOSPITAL_PASSWORD` | Nethra Institute: Manage procedures & price ranges, review patient appointments, view attached retinal scans |
+| **Hospital 2** | `hospital2@eyecare.com` | `SEED_HOSPITAL_PASSWORD` | Shankara Vision Hospital |
+| **Hospital 3** | `hospital3@eyecare.com` | `SEED_HOSPITAL_PASSWORD` | Dr. Mohan Retinal Eye Foundation (Chennai) |
+| **Hospital 4** | `hospital4@eyecare.com` | `SEED_HOSPITAL_PASSWORD` | Prasad Eye Institute (Hyderabad) |
+| **Hospital 5** | `hospital5@eyecare.com` | `SEED_HOSPITAL_PASSWORD` | Bombay City Eye & Retina Clinic (Mumbai) |
+| **Hospital 6** | `hospital6@eyecare.com` | `SEED_HOSPITAL_PASSWORD` | Metro Retina & Cornea Hospital (Mumbai) |
 
 ---
 

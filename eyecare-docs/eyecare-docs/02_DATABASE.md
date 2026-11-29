@@ -69,8 +69,8 @@ CREATE TABLE appointments (
 ```
 
 ## Seed data (`seed.py`, run once)
-- Admin: `admin@eyecare.com`; password supplied with `SEED_ADMIN_PASSWORD`.
-- 6 sample hospitals across Bengaluru, Chennai, Hyderabad, Mumbai (approved = 1); accounts use `SEED_HOSPITAL_PASSWORD`.
-- 1 sample patient: `patient@eyecare.com`; password supplied with `SEED_PATIENT_PASSWORD`.
+- Admin: `admin@eyecare.com` / `SEED_ADMIN_PASSWORD`
+- 6 sample hospitals across Bengaluru, Chennai, Hyderabad, Mumbai (approved = 1), each with a hospital user (`hospital1@eyecare.com` ... / `SEED_HOSPITAL_PASSWORD`).
+- 1 sample patient: `patient@eyecare.com` / `SEED_PATIENT_PASSWORD`.
 - Procedures: Eye Checkup, Diabetic Retinopathy Screening, Cataract Surgery (Lens Replacement / IOL), LASIK, Cornea Transplant, Retinal Laser Photocoagulation, Anti-VEGF Injection, Vitrectomy, Glaucoma Treatment, Conjunctivitis Treatment.
 - Give each hospital 5-8 procedures with realistic INR price ranges that DIFFER between hospitals, for example Cataract 15,000-60,000, LASIK 20,000-80,000, Anti-VEGF 8,000-25,000. Label these as "sample prices" in the UI.

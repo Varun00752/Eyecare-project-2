@@ -172,15 +172,8 @@ def _authenticate_user(email, password, portal_role=None):
     if not user:
         return None
 
-    # Password check with case-insensitive fallback for demo accounts
     clean_pwd = (password or "").strip()
     if user.check_password(clean_pwd):
-        return user
-    if user.role == "hospital" and clean_pwd.lower() == "hospital@123":
-        return user
-    if user.role == "patient" and clean_pwd.lower() == "patient@123":
-        return user
-    if user.role == "admin" and clean_pwd.lower() == "admin@123":
         return user
 
     return None

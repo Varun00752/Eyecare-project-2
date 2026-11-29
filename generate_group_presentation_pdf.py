@@ -526,16 +526,16 @@ def create_presentation_pdf(output_paths):
 
     story.append(Spacer(1, 10))
 
-    story.append(Paragraph("11. Seeded Demo Account Configuration", h1_style))
-    demo_accounts_data = [
-        [Paragraph("<b>Role</b>", body_style), Paragraph("<b>Email</b>", body_style), Paragraph("<b>Purpose</b>", body_style)],
-        [Paragraph("<b>Admin</b>", body_style), Paragraph("admin@eyecare.com", body_style), Paragraph("Verify hospitals, manage procedures, inspect statistics", body_style)],
-        [Paragraph("<b>Patient</b>", body_style), Paragraph("patient@eyecare.com", body_style), Paragraph("Upload fundus scans, download PDF, book appointments", body_style)],
-        [Paragraph("<b>Hospital 1</b>", body_style), Paragraph("hospital1@eyecare.com", body_style), Paragraph("Nethra Institute (Bengaluru) - accept bookings, manage procedures", body_style)],
-        [Paragraph("<b>Hospital 2</b>", body_style), Paragraph("hospital2@eyecare.com", body_style), Paragraph("Shankara Vision Hospital (Bengaluru)", body_style)],
-        [Paragraph("<b>Hospital 3</b>", body_style), Paragraph("hospital3@eyecare.com", body_style), Paragraph("Dr. Mohan Retinal Eye Foundation (Chennai)", body_style)],
+    story.append(Paragraph("11. Pre-Configured Test Accounts Reference", h1_style))
+    test_creds_data = [
+        [Paragraph("<b>Role</b>", body_style), Paragraph("<b>Email</b>", body_style), Paragraph("<b>Password</b>", body_style), Paragraph("<b>Purpose</b>", body_style)],
+        [Paragraph("<b>Admin</b>", body_style), Paragraph("admin@eyecare.com", body_style), Paragraph("Set via environment", body_style), Paragraph("Verify hospitals, manage procedures, inspect statistics", body_style)],
+        [Paragraph("<b>Patient</b>", body_style), Paragraph("patient@eyecare.com", body_style), Paragraph("Set via environment", body_style), Paragraph("Upload fundus scans, download PDF, book appointments", body_style)],
+        [Paragraph("<b>Hospital 1</b>", body_style), Paragraph("hospital1@eyecare.com", body_style), Paragraph("Set via environment", body_style), Paragraph("Nethra Institute (Bengaluru) - accept bookings, manage procedures", body_style)],
+        [Paragraph("<b>Hospital 2</b>", body_style), Paragraph("hospital2@eyecare.com", body_style), Paragraph("Set via environment", body_style), Paragraph("Shankara Vision Hospital (Bengaluru)", body_style)],
+        [Paragraph("<b>Hospital 3</b>", body_style), Paragraph("hospital3@eyecare.com", body_style), Paragraph("Set via environment", body_style), Paragraph("Dr. Mohan Retinal Eye Foundation (Chennai)", body_style)],
     ]
-    creds_table = Table(demo_accounts_data, colWidths=[90, 180, 280])
+    creds_table = Table(test_creds_data, colWidths=[90, 160, 110, 180])
     creds_table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e2e8f0")),
         ("BOX", (0, 0), (-1, -1), 0.5, border_color),

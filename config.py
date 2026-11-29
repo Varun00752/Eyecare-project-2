@@ -5,6 +5,7 @@ BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 IS_VERCEL = bool(os.environ.get("VERCEL"))
 
 class Config:
+    # Secret key from environment variable with development fallback
     SECRET_KEY = os.environ.get("SECRET_KEY")
     if IS_VERCEL and not SECRET_KEY:
         raise RuntimeError("Set SECRET_KEY in the deployment environment.")

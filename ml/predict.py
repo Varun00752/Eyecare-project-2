@@ -194,7 +194,8 @@ def grad_cam(model, preprocessed_img, last_conv="top_conv"):
 
     try:
         import tensorflow as tf
-        img_input = np.expand_dims(preprocessed_img, axis=0)
+        img_rgb = cv2.cvtColor(preprocessed_img, cv2.COLOR_BGR2RGB)
+        img_input = np.expand_dims(img_rgb, axis=0)
 
         # Check if backbone is a nested Functional model (e.g. efficientnetb3)
         nested_backbone = None
@@ -268,8 +269,9 @@ def predict_dr(image_path, output_dir=None):
 
     if model is not None:
         try:
-            # Inference with 0-255 float32 input (no extra normalization)
-            img_input = np.expand_dims(preprocessed_img, axis=0)
+            # The model's normalization layer expects RGB pixels in the 0-255 range.
+            img_rgb = cv2.cvtColor(preprocessed_img, cv2.COLOR_BGR2RGB)
+            img_input = np.expand_dims(img_rgb, axis=0)
             preds = model.predict(img_input, verbose=0)[0]
             grade = int(np.argmax(preds))
             confidence = float(preds[grade])
