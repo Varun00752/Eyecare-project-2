@@ -84,17 +84,16 @@ The local seed process creates `admin@eyecare.com`, `patient@eyecare.com`, and s
 
 ---
 
-## Deploying to Vercel (1-Click Setup)
-
-This repository is pre-configured for direct, zero-configuration deployment on **Vercel**:
+## Deploying to Vercel
 
 1. Go to **[vercel.com](https://vercel.com)** and log in with your GitHub account.
 2. Click **"Add New..."** &rarr; **"Project"**.
-3. Select this repository (**`EyeCare-AI`**).
+3. Select **`Varun00752/Eyecare-project-2`**.
 4. Leave all settings at their defaults:
    - **Framework Preset**: *Other*
    - **Root Directory**: `./`
    - **Build & Output Settings**: Default (handled by `vercel.json`)
-5. Click **"Deploy"**.
+5. Before deploying, add a strong `SECRET_KEY` under the Vercel project's **Settings &rarr; Environment Variables**. The app will not start on Vercel without it.
+6. Click **"Deploy"**.
 
-Vercel will automatically build the serverless functions and provide your live production URL (e.g., `https://eyecare-ai.vercel.app`).
+Vercel will build the serverless function and provide a production URL for the deployment.
