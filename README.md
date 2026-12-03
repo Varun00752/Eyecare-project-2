@@ -107,3 +107,15 @@ Open your browser and navigate to: **[http://127.0.0.1:5000](http://127.0.0.1:50
 6. Click **"Deploy"**.
 
 Vercel will build the serverless function and provide a production URL for the deployment.
+
+---
+
+## Deploying from GitHub (Render / Railway / CI)
+
+> **Note:** GitHub Pages only hosts static sites and cannot run a Python/Flask backend. Connect this GitHub repository to **Render**, **Railway**, or **Vercel** to host the live app.
+
+1. Push the repository to GitHub (`main` branch). GitHub Actions (`.github/workflows/ci.yml`) will automatically run `pytest -v tests/test_basic.py`.
+2. On **Render** or **Railway**, create a new Web Service from `Varun00752/Eyecare-project-2`:
+   - **Build Command**: `pip install -r requirements.txt`
+   - **Start Command**: `gunicorn app:app` (also configured in `Procfile`)
+   - **Environment Variables**: Set `SECRET_KEY`, `SEED_ADMIN_PASSWORD`, `SEED_PATIENT_PASSWORD`, and `SEED_HOSPITAL_PASSWORD`.
