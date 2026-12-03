@@ -90,6 +90,10 @@ Open your browser and navigate to: **[http://127.0.0.1:5000](http://127.0.0.1:50
 2. **Sample Prices:** All hospital procedure prices in the database are simulated INR estimates labeled "Sample prices for demo" throughout the UI.
 3. **Privacy:** Data isolation ensures patients only see their own scans; hospitals can only view scans explicitly attached to an appointment booked with their hospital.
 4. **UI direction:** The existing Flask and Bootstrap stack is retained, with a consistent light clinical palette and no additional frontend dependencies.
+5. **Visual refresh direction:** Use a light clinical base with deep teal and aqua accents, restrained premium details, and a display face for prominent titles only. Keep role interfaces light; do not introduce a separate dark theme.
+6. **Logo direction:** The EyeCare AI mark is a new, aperture-inspired retinal bloom with a small focus spark, retaining the clinical teal palette and existing wordmark for continuity.
+7. **Homepage hero imagery:** The editorial iris-photo collage is visual decoration only, not diabetic-retinopathy sample imagery or model output. Replace these temporary Wikimedia Commons photographs with EyeCare-owned images when available; the current attribution list is linked from the homepage footer.
+8. **Motion direction:** Use a restrained shared scroll-progress indicator and one-time section-heading accents. Keep page content visible without JavaScript and show static decoration when reduced motion is preferred.
 
 
 ---

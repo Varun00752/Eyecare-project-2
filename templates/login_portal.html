@@ -46,10 +46,10 @@
 {% block head %}
 <style>
   .auth-split-wrapper {
-    border-radius: 20px;
+    border-radius: var(--radius-lg);
     overflow: hidden;
     background: #fff;
-    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.14);
+    box-shadow: 0 24px 54px rgba(23, 48, 45, 0.12);
     border: 1px solid var(--border-light);
   }
 
@@ -84,46 +84,49 @@
   }
 
   .theme-patient .auth-hero-panel {
-    background: linear-gradient(145deg, #0f766e 0%, #115e59 60%, #134e4a 100%);
+    background: linear-gradient(145deg, #164f49 0%, #0b6a61 62%, #2d8477 100%);
   }
   .theme-patient .btn-portal {
-    background: linear-gradient(135deg, #0f766e, #115e59);
-    border: none;
+    background: var(--primary-teal);
+    border-color: var(--primary-teal);
     color: #fff;
   }
   .theme-patient .btn-portal:hover {
-    background: linear-gradient(135deg, #115e59, #134e4a);
+    background: var(--primary-teal-hover);
+    border-color: var(--primary-teal-hover);
     color: #fff;
   }
-  .theme-patient .portal-accent { color: #0f766e; }
+  .theme-patient .portal-accent { color: var(--primary-teal); }
 
   .theme-hospital .auth-hero-panel {
-    background: linear-gradient(145deg, #0369a1 0%, #1d4ed8 55%, #1e3a8a 100%);
+    background: linear-gradient(145deg, #164f49 0%, #0b6a61 62%, #2d8477 100%);
   }
   .theme-hospital .btn-portal {
-    background: linear-gradient(135deg, #0369a1, #1d4ed8);
-    border: none;
+    background: var(--primary-teal);
+    border-color: var(--primary-teal);
     color: #fff;
   }
   .theme-hospital .btn-portal:hover {
-    background: linear-gradient(135deg, #075985, #1e40af);
+    background: var(--primary-teal-hover);
+    border-color: var(--primary-teal-hover);
     color: #fff;
   }
-  .theme-hospital .portal-accent { color: #0369a1; }
+  .theme-hospital .portal-accent { color: var(--primary-teal); }
 
   .theme-admin .auth-hero-panel {
-    background: linear-gradient(145deg, #0f172a 0%, #1e293b 60%, #312e81 100%);
+    background: linear-gradient(145deg, #173b37 0%, #124f49 62%, #287267 100%);
   }
   .theme-admin .btn-portal {
-    background: linear-gradient(135deg, #0f172a, #1e293b);
-    border: none;
+    background: var(--primary-teal);
+    border-color: var(--primary-teal);
     color: #fff;
   }
   .theme-admin .btn-portal:hover {
-    background: linear-gradient(135deg, #1e293b, #334155);
+    background: var(--primary-teal-hover);
+    border-color: var(--primary-teal-hover);
     color: #fff;
   }
-  .theme-admin .portal-accent { color: #e11d48; }
+  .theme-admin .portal-accent { color: var(--primary-teal); }
 
   .feature-pill-item {
     background: rgba(255, 255, 255, 0.1);
@@ -141,16 +144,16 @@
     color: var(--text-primary);
     text-decoration: none;
     transition: all 0.2s ease;
-    background: #f8fafc;
+    background: #f5f7f4;
   }
   .switcher-pill:hover {
-    background: #e2e8f0;
+    background: var(--primary-teal-subtle);
     color: var(--text-primary);
   }
   .switcher-pill.active {
-    background: #0f172a;
+    background: var(--primary-teal-dark);
     color: #fff;
-    border-color: #0f172a;
+    border-color: var(--primary-teal-dark);
   }
 </style>
 {% endblock %}

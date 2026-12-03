@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f6f1">
   <title>{% block title %}EyeCare AI — Diabetic Retinopathy Screening &amp; Eye Care Directory{% endblock %}</title>
   {% set seo_desc %}{% block meta_description %}EyeCare AI provides AI-assisted diabetic retinopathy screening, an eye hospital directory, procedure price comparisons, and appointment booking.{% endblock %}{% endset %}
   <meta name="description" content="{{ seo_desc|trim }}">
@@ -22,14 +23,14 @@
   <meta property="og:title" content="{% block og_title %}EyeCare AI — Diabetic Retinopathy Screening &amp; Eye Care Network{% endblock %}">
   <meta property="og:description" content="{{ seo_desc|trim }}">
   <meta property="og:url" content="{{ clean_canonical }}">
-  <meta property="og:image" content="{{ url_for('static', filename='img/logo.png', _external=True).replace('http://', 'https://') if 'vercel.app' in raw_base else url_for('static', filename='img/logo.png', _external=True) }}">
+  <meta property="og:image" content="{{ url_for('static', filename='img/logo.png', v='3', _external=True).replace('http://', 'https://') if 'vercel.app' in raw_base else url_for('static', filename='img/logo.png', v='3', _external=True) }}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="EyeCare AI — Diabetic Retinopathy Screening &amp; Eye Care">
   <meta name="twitter:description" content="{{ seo_desc|trim }}">
 
   <!-- Favicon Logo -->
-  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/logo.svg') }}">
-  <link rel="alternate icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/logo.svg', v='3') }}">
+  <link rel="alternate icon" type="image/png" href="{{ url_for('static', filename='img/logo-icon.png', v='3') }}">
 
   <!-- Bootstrap 5 CSS -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -37,21 +38,23 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <!-- Custom UI Stylesheet -->
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='21') }}">
   {% block schema %}{% endblock %}
   {% block head %}{% endblock %}
 </head>
 <body>
+  <div class="site-scroll-progress" aria-hidden="true">
+    <span class="site-scroll-progress__fill"></span>
+  </div>
   <!-- Navigation bar with frosted glass effect & brand logo -->
   <nav class="navbar navbar-expand-md navbar-light bg-white border-bottom shadow-sm sticky-top">
     <div class="container">
       <a class="skip-link" href="#main-content">Skip to main content</a>
       <a class="navbar-brand d-flex align-items-center" href="{{ url_for('main.index') }}">
-        <!-- Dedicated EyeCare AI Logo -->
-        <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="EyeCare AI Logo" width="36" height="36" class="me-2 rounded-2 shadow-sm d-inline-block align-text-top">
-        <span class="fw-bold tracking-tight">EyeCare <span class="badge bg-teal-gradient" style="font-size: 0.72rem; vertical-align: middle;">AI</span></span>
+        <img src="{{ url_for('static', filename='img/logo.svg', v='3') }}" alt="" width="40" height="40" class="me-2 d-inline-block align-text-top">
+        <span class="brand-wordmark">EyeCare <span class="brand-ai">AI</span></span>
       </a>
 
       <!-- Mobile navigation toggler -->
@@ -179,10 +182,13 @@
       <div class="row align-items-center g-3">
         <div class="col-lg-4 text-center text-lg-start">
           <div class="d-flex align-items-center justify-content-center justify-content-lg-start mb-1">
-            <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="EyeCare AI Logo" width="24" height="24" class="me-2 rounded-1">
+            <img src="{{ url_for('static', filename='img/logo.svg', v='3') }}" alt="" width="28" height="28" class="me-2">
             <span class="fw-bold text-dark fs-6">EyeCare AI</span>
           </div>
           <p class="mb-0 text-muted small">&copy; 2026 EyeCare AI. Intelligent Retinal Screening &amp; Eye Care System. All rights reserved.</p>
+          {% if request.endpoint == 'main.index' %}
+            <p class="mb-0 mt-1 small"><a class="text-muted" href="{{ url_for('static', filename='img/photo-credits.html') }}">Photographs via Wikimedia Commons</a></p>
+          {% endif %}
         </div>
 
         <div class="col-lg-4 text-center">
@@ -206,142 +212,18 @@
   </footer>
 
   <!-- Floating EyeCare Assistant Chatbot -->
-  <style>
-    .eyecare-fab {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      z-index: 1050;
-      width: 60px;
-      height: 60px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #0f766e, #115e59);
-      border: 2px solid #ffffff;
-      box-shadow: 0 10px 25px rgba(15, 118, 110, 0.38);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-    .eyecare-fab:hover {
-      transform: scale(1.07);
-      box-shadow: 0 14px 30px rgba(15, 118, 110, 0.48);
-    }
-    .eyecare-fab-badge {
-      position: absolute;
-      top: -4px;
-      right: -4px;
-      background: #0369a1;
-      color: #ffffff;
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 999px;
-      border: 2px solid #ffffff;
-    }
-    .eyecare-chat-drawer {
-      position: fixed;
-      bottom: 96px;
-      right: 24px;
-      z-index: 1050;
-      width: 375px;
-      max-width: calc(100vw - 32px);
-      height: 520px;
-      max-height: calc(100vh - 120px);
-      background: #ffffff;
-      border-radius: 18px;
-      border: 1px solid #cbd5e1;
-      box-shadow: 0 24px 50px rgba(15, 23, 42, 0.22);
-      display: none;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .eyecare-chat-drawer.open {
-      display: flex;
-    }
-    .eyecare-chat-header {
-      background: linear-gradient(135deg, #0f766e, #115e59);
-      color: #ffffff;
-      padding: 14px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .eyecare-chat-messages {
-      flex: 1;
-      padding: 14px;
-      overflow-y: auto;
-      background: #f8fafc;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .chat-bubble {
-      max-width: 86%;
-      padding: 10px 14px;
-      border-radius: 14px;
-      font-size: 0.86rem;
-      line-height: 1.45;
-      word-wrap: break-word;
-    }
-    .chat-bubble.bot {
-      align-self: flex-start;
-      background: #ffffff;
-      color: #0f172a;
-      border: 1px solid #e2e8f0;
-      border-bottom-left-radius: 4px;
-    }
-    .chat-bubble.user {
-      align-self: flex-end;
-      background: #0f766e;
-      color: #ffffff;
-      border-bottom-right-radius: 4px;
-    }
-    .chat-chips {
-      padding: 8px 12px;
-      background: #ffffff;
-      border-top: 1px solid #e2e8f0;
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      white-space: nowrap;
-    }
-    .chat-chip {
-      font-size: 0.8rem;
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      color: #0f172a;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-    .chat-chip:hover {
-      background: #e2e8f0;
-    }
-    .eyecare-chat-input-area {
-      padding: 10px 12px;
-      background: #ffffff;
-      border-top: 1px solid #e2e8f0;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-  </style>
-
   <button type="button" class="eyecare-fab" id="eyecareChatToggle" aria-label="Open EyeCare Assistant">
-    <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="EyeCare Assistant" width="34" height="34" class="rounded-circle">
+    <img src="{{ url_for('static', filename='img/logo.svg', v='3') }}" alt="" width="40" height="40">
     <span class="eyecare-fab-badge">Help</span>
   </button>
 
   <div class="eyecare-chat-drawer" id="eyecareChatDrawer" role="dialog" aria-label="EyeCare Assistant Chat">
     <div class="eyecare-chat-header">
       <div class="d-flex align-items-center gap-2">
-        <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="Logo" width="30" height="30" class="rounded-2 bg-white p-1">
+        <img src="{{ url_for('static', filename='img/logo.svg', v='3') }}" alt="" width="36" height="36">
         <div>
           <div class="fw-bold small mb-0">EyeCare Assistant</div>
-          <div style="font-size: 0.78rem; color: #ffffff;">Reports, fundus guide &amp; next steps</div>
+          <div class="eyecare-chat-subtitle">Reports, fundus guide &amp; next steps</div>
         </div>
       </div>
       <button type="button" class="btn btn-sm text-white p-1" id="eyecareChatClose" aria-label="Close chat">
@@ -372,7 +254,7 @@
         <i class="bi bi-paperclip"></i>
       </button>
       <input type="text" class="form-control form-control-sm py-2" id="eyecareChatInput" placeholder="Ask a question or paste report..." autocomplete="off">
-      <button type="submit" class="btn btn-sm text-white px-3 py-2" style="background: #0f766e;" aria-label="Send message">
+      <button type="submit" class="btn btn-sm btn-primary px-3 py-2" aria-label="Send message">
         <i class="bi bi-send-fill"></i>
       </button>
     </form>
@@ -380,6 +262,76 @@
 
   <!-- Bootstrap 5 JS Bundle -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    (function () {
+      const progressFill = document.querySelector('.site-scroll-progress__fill');
+      const mainContent = document.getElementById('main-content');
+      if (!progressFill || !mainContent) return;
+
+      let progressUpdatePending = false;
+
+      function updateScrollProgress() {
+        const scrollableHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = scrollableHeight > 0 ? window.scrollY / scrollableHeight : 0;
+        progressFill.style.transform = 'scaleX(' + Math.max(0, Math.min(1, progress)) + ')';
+        progressUpdatePending = false;
+      }
+
+      function scheduleProgressUpdate() {
+        if (progressUpdatePending) return;
+        progressUpdatePending = true;
+        window.requestAnimationFrame(updateScrollProgress);
+      }
+
+      window.addEventListener('scroll', scheduleProgressUpdate, { passive: true });
+      window.addEventListener('resize', scheduleProgressUpdate, { passive: true });
+      window.addEventListener('load', scheduleProgressUpdate, { once: true });
+      scheduleProgressUpdate();
+
+      const pageHeadings = Array.from(mainContent.querySelectorAll('h1, h2'));
+      const excludedHeadingContainers = [
+        'article',
+        '.card',
+        '.portal-card',
+        '.auth-hero-panel',
+        '.home-hero__visual',
+        '.home-feature-card',
+        '.home-step-card',
+        '.home-faq-card'
+      ].join(', ');
+      let motionHeadings = pageHeadings.filter(function (heading) {
+        return !heading.closest(excludedHeadingContainers);
+      });
+
+      if (motionHeadings.length === 0 && pageHeadings.length > 0) {
+        motionHeadings = [pageHeadings[0]];
+      }
+
+      motionHeadings.forEach(function (heading) {
+        heading.classList.add('motion-heading');
+      });
+
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reducedMotion || !('IntersectionObserver' in window)) {
+        motionHeadings.forEach(function (heading) {
+          heading.classList.add('motion-heading--active');
+        });
+        return;
+      }
+
+      const headingObserver = new IntersectionObserver(function (entries, observer) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('motion-heading--active');
+          observer.unobserve(entry.target);
+        });
+      }, { rootMargin: '0px 0px -12% 0px', threshold: 0.15 });
+
+      motionHeadings.forEach(function (heading) {
+        headingObserver.observe(heading);
+      });
+    })();
+  </script>
   <script>
     (function () {
       const toggleBtn = document.getElementById('eyecareChatToggle');
@@ -425,8 +377,7 @@
           actions.forEach(a => {
             const link = document.createElement('a');
             link.href = a.url;
-            link.className = 'btn btn-sm py-1 px-2 text-white';
-            link.style.background = '#0f766e';
+            link.className = 'btn btn-sm btn-primary py-1 px-2';
             link.style.fontSize = '0.75rem';
             link.textContent = a.label;
             actWrap.appendChild(link);

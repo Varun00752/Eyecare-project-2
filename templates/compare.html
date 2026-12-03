@@ -27,9 +27,9 @@
     </ol>
   </nav>
   <!-- Header Section -->
-  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
-    <div>
-      <div class="d-flex align-items-center gap-2 mb-1">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom compare-page-heading">
+    <div class="compare-page-heading__content">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
         <span class="badge badge-teal"><i class="bi bi-bar-chart-line-fill me-1"></i> Cost Transparency</span>
         <span class="badge bg-light text-muted border">Sample prices for demo</span>
       </div>
@@ -169,7 +169,7 @@
           </div>
           
           <!-- View Toggle: Column vs Horizontal -->
-          <div class="d-flex align-items-center gap-2 mt-2 mt-sm-0">
+          <div class="d-flex flex-wrap align-items-center gap-2 mt-2 mt-sm-0 compare-chart-controls">
             <div class="btn-group btn-group-sm" role="group" aria-label="Chart Orientation">
               <button type="button" class="btn btn-outline-primary active" id="btnColumnChart">
                 <i class="bi bi-bar-chart-fill me-1"></i> Columns
@@ -321,8 +321,7 @@ document.addEventListener("DOMContentLoaded", function() {
   const minPrices = {{ results|map(attribute='price_min')|list|tojson }};
   const maxPrices = {{ results|map(attribute='price_max')|list|tojson }};
 
-  // Create clean, readable labels: [Short Name, "📍 City"]
-  // By splitting into 2 short lines, labels remain 100% horizontal without slanting!
+  // Keep hospital and city labels on separate horizontal lines.
   const formattedLabels = rawHospitalNames.map((name, i) => {
     // Shorten overly verbose institutional names for crisp axis display
     let shortName = name
@@ -331,7 +330,7 @@ document.addEventListener("DOMContentLoaded", function() {
       .replace("Retinal Eye Foundation", "Eye Foundation")
       .replace("City Eye & Retina Clinic", "City Eye Clinic")
       .replace("Retina & Cornea Hospital", "Eye Hospital");
-    return [shortName, '📍 ' + cities[i]];
+    return [shortName, cities[i]];
   });
 
   let currentOrientation = 'x'; // Default: Vertical Columns ('x'), 'y' for Horizontal Bars
@@ -363,9 +362,9 @@ document.addEventListener("DOMContentLoaded", function() {
           {
             label: 'Min Starting Price',
             data: minPrices,
-            backgroundColor: '#0d9488',
-            hoverBackgroundColor: '#0f766e',
-            borderColor: '#0d9488',
+            backgroundColor: '#0b6a61',
+            hoverBackgroundColor: '#08534d',
+            borderColor: '#0b6a61',
             borderWidth: 1,
             borderRadius: isHorizontal ? 6 : { topLeft: 6, topRight: 6 },
             maxBarThickness: isHorizontal ? 22 : 36,
@@ -375,9 +374,9 @@ document.addEventListener("DOMContentLoaded", function() {
           {
             label: 'Max Estimated Rate',
             data: maxPrices,
-            backgroundColor: '#0284c7',
-            hoverBackgroundColor: '#0369a1',
-            borderColor: '#0284c7',
+            backgroundColor: '#79aeb8',
+            hoverBackgroundColor: '#347f91',
+            borderColor: '#79aeb8',
             borderWidth: 1,
             borderRadius: isHorizontal ? 6 : { topLeft: 6, topRight: 6 },
             maxBarThickness: isHorizontal ? 22 : 36,
@@ -412,7 +411,7 @@ document.addEventListener("DOMContentLoaded", function() {
               maxRotation: 0,
               minRotation: 0,
               autoSkip: false,
-              color: '#334155',
+              color: '#3d5751',
               font: {
                 size: 11,
                 weight: '600'
@@ -430,7 +429,7 @@ document.addEventListener("DOMContentLoaded", function() {
             title: {
               display: isHorizontal,
               text: 'Estimated Procedure Cost (₹ INR)',
-              color: '#64748b',
+              color: '#5b716a',
               font: { size: 12, weight: '600' },
               padding: { top: 6 }
             }
@@ -446,7 +445,7 @@ document.addEventListener("DOMContentLoaded", function() {
             },
             ticks: {
               autoSkip: false,
-              color: '#334155',
+              color: '#3d5751',
               font: {
                 size: 11,
                 weight: '600'
@@ -463,7 +462,7 @@ document.addEventListener("DOMContentLoaded", function() {
             title: {
               display: !isHorizontal,
               text: 'Procedure Cost in Rupees (₹ INR)',
-              color: '#64748b',
+              color: '#5b716a',
               font: { size: 12, weight: '600' },
               padding: { bottom: 6 }
             }
@@ -478,7 +477,7 @@ document.addEventListener("DOMContentLoaded", function() {
               boxHeight: 14,
               borderRadius: 3,
               useBorderRadius: true,
-              color: '#1e293b',
+              color: '#17302d',
               font: {
                 size: 12,
                 weight: '600'
@@ -487,10 +486,10 @@ document.addEventListener("DOMContentLoaded", function() {
             }
           },
           tooltip: {
-            backgroundColor: '#0f172a',
+            backgroundColor: '#17302d',
             titleColor: '#ffffff',
-            bodyColor: '#e2e8f0',
-            borderColor: '#334155',
+            bodyColor: '#edf2ed',
+            borderColor: '#42645c',
             borderWidth: 1,
             padding: 12,
             cornerRadius: 8,

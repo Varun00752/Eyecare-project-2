@@ -90,7 +90,7 @@
               <!-- Top procedures badges -->
               <div class="mb-3">
                 <div class="small fw-semibold text-muted mb-1">Key Procedures & Sample Prices:</div>
-                <div class="d-flex flex-wrap gap-1">
+                <div class="d-flex flex-wrap gap-1 hospital-procedure-badges">
                   {% for hp in h.hospital_procedures[:3] %}
                     <span class="badge bg-light text-dark border small">
                       {{ hp.procedure.name }}: ₹{{ "{:,}".format(hp.price_min) }} - ₹{{ "{:,}".format(hp.price_max) }}

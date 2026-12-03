@@ -1,0 +1,95 @@
+{
+ "note": "Credits for the photographs in this folder: photos.mjs credits prints the footer block for the ones the pages use.",
+ "photos": [
+  {
+   "file": "photo-f135481536.webp",
+   "files": [
+    "photo-f135481536-500.webp",
+    "photo-f135481536-960.webp",
+    "photo-f135481536.webp"
+   ],
+   "id": "f135481536",
+   "alt": "Human eye close up, anterior view",
+   "by": "Rapidreflex",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Human_eye_close_up,_anterior_view.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f78106963.webp",
+   "files": [
+    "photo-f78106963-500.webp",
+    "photo-f78106963-960.webp",
+    "photo-f78106963.webp"
+   ],
+   "id": "f78106963",
+   "alt": "Human eye iris 2",
+   "by": "Kamil Saitov",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Human_eye_iris_2.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f75794399.webp",
+   "files": [
+    "photo-f75794399-500.webp",
+    "photo-f75794399-960.webp",
+    "photo-f75794399.webp"
+   ],
+   "id": "f75794399",
+   "alt": "Iris Macro, Eye close-up (11622304153)",
+   "by": "Matt Ming from Beijing, China",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Iris_Macro,_Eye_close-up_(11622304153).jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f22437838.webp",
+   "files": [
+    "photo-f22437838-500.webp",
+    "photo-f22437838-960.webp",
+    "photo-f22437838.webp"
+   ],
+   "id": "f22437838",
+   "alt": "Auge iris braun brown eye human menschlich Bjoern markmann",
+   "by": "Björn Markmann",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Auge_iris_braun_brown_eye_human_menschlich_Bjoern_markmann.JPG",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f136090100.webp",
+   "files": [
+    "photo-f136090100-500.webp",
+    "photo-f136090100-960.webp",
+    "photo-f136090100.webp"
+   ],
+   "id": "f136090100",
+   "alt": "Human eye in bright light",
+   "by": "Rapidreflex",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Human_eye_in_bright_light.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f3854044.webp",
+   "files": [
+    "photo-f3854044-500.webp",
+    "photo-f3854044-960.webp",
+    "photo-f3854044.webp"
+   ],
+   "id": "f3854044",
+   "alt": "Close-up of the iris of the eye",
+   "by": "Chad Miller",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Close-up_of_the_iris_of_the_eye.jpg",
+   "source": "Wikimedia Commons"
+  }
+ ]
+}

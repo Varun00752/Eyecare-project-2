@@ -5,23 +5,24 @@
 <style>
   .portal-card {
     border: 1px solid var(--border-light);
-    border-radius: 18px;
-    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    border-radius: var(--radius-md);
+    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
     overflow: hidden;
     background: #fff;
   }
   .portal-card:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 20px 35px -10px rgba(15, 23, 42, 0.14);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--primary-teal-border);
   }
   .portal-banner-patient {
-    background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+    background: linear-gradient(135deg, #164f49, #0b6a61);
   }
   .portal-banner-hospital {
-    background: linear-gradient(135deg, #0369a1 0%, #1d4ed8 65%, #1e3a8a 100%);
+    background: linear-gradient(135deg, #1d6170, #347f91);
   }
   .portal-banner-admin {
-    background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #334155 100%);
+    background: linear-gradient(135deg, #173b37, #28635a);
   }
   .portal-subtitle {
     color: #ffffff;
@@ -71,7 +72,7 @@
             <li class="mb-2"><i class="bi bi-check2-circle text-success me-2"></i>Download clinical PDF scan reports</li>
             <li><i class="bi bi-check2-circle text-success me-2"></i>Compare prices &amp; book eye specialists</li>
           </ul>
-          <a href="{{ url_for('auth.login_patient', next=request.args.get('next', '')) }}" class="btn w-100 py-2 fw-semibold text-white" style="background: linear-gradient(135deg, #0f766e, #115e59);">
+          <a href="{{ url_for('auth.login_patient', next=request.args.get('next', '')) }}" class="btn btn-primary w-100 py-2 fw-semibold">
             Sign In as Patient <i class="bi bi-arrow-right ms-1"></i>
           </a>
           <div class="text-center mt-2">
@@ -97,7 +98,7 @@
             <li class="mb-2"><i class="bi bi-check2-circle text-primary me-2"></i>Publish transparent procedure pricing</li>
             <li><i class="bi bi-check2-circle text-primary me-2"></i>Confirm or reschedule patient visits</li>
           </ul>
-          <a href="{{ url_for('auth.login_hospital', next=request.args.get('next', '')) }}" class="btn w-100 py-2 fw-semibold text-white" style="background: linear-gradient(135deg, #0369a1, #1d4ed8);">
+          <a href="{{ url_for('auth.login_hospital', next=request.args.get('next', '')) }}" class="btn btn-primary w-100 py-2 fw-semibold">
             Sign In as Hospital <i class="bi bi-arrow-right ms-1"></i>
           </a>
           <div class="text-center mt-2">
@@ -123,7 +124,7 @@
             <li class="mb-2"><i class="bi bi-check2-circle text-dark me-2"></i>Maintain master ophthalmology procedures</li>
             <li><i class="bi bi-check2-circle text-dark me-2"></i>Monitor platform users &amp; activity</li>
           </ul>
-          <a href="{{ url_for('auth.login_admin', next=request.args.get('next', '')) }}" class="btn btn-dark w-100 py-2 fw-semibold">
+          <a href="{{ url_for('auth.login_admin', next=request.args.get('next', '')) }}" class="btn btn-primary w-100 py-2 fw-semibold">
             Sign In as Admin <i class="bi bi-arrow-right ms-1"></i>
           </a>
           <div class="text-center mt-2">

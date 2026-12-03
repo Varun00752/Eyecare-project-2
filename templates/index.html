@@ -14,66 +14,100 @@
 </script>
 {% endblock %}
 {% block content %}
-<section class="home-hero">
-  <div class="container home-hero__grid">
-    <div class="home-hero__copy">
-      <p class="home-eyebrow"><i class="bi bi-eye" aria-hidden="true"></i> 5 DR grades · for patients</p>
-      <h1>Diabetic retinopathy screening</h1>
-      <p class="home-hero__lead">
-        Upload a retinal image for a 0–4 screening result, a heatmap, and next-step guidance.
-      </p>
-      <div class="home-hero__actions">
-        {% if current_user.is_authenticated and current_user.role == 'patient' %}
-          <a href="{{ url_for('patient.scan_new') }}" class="btn btn-primary btn-lg">
-            <i class="bi bi-camera me-2" aria-hidden="true"></i>Start a retinal scan
+<section class="home-hero home-hero--editorial">
+  <div class="container">
+    <div class="home-hero__grid">
+      <div class="home-hero__copy">
+        <p class="home-eyebrow"><i class="bi bi-eye" aria-hidden="true"></i> Eye screening for patients</p>
+        <h1>Diabetic retinopathy screening</h1>
+        <div class="home-hero__intro">
+          <p class="home-hero__lead">
+            AI retinal screening, heatmaps, and guidance for your ophthalmologist.
+          </p>
+        </div>
+        <div class="home-hero__actions">
+          {% if current_user.is_authenticated and current_user.role == 'patient' %}
+            <a href="{{ url_for('patient.scan_new') }}" class="btn btn-primary btn-lg">
+              <i class="bi bi-camera me-2" aria-hidden="true"></i>Start a retinal scan
+            </a>
+          {% elif not current_user.is_authenticated %}
+            <a href="{{ url_for('auth.register_patient') }}" class="btn btn-primary btn-lg">
+              <i class="bi bi-person-plus me-2" aria-hidden="true"></i>Create patient account
+            </a>
+          {% else %}
+            <a href="{{ url_for('main.hospitals') }}" class="btn btn-primary btn-lg">
+              <i class="bi bi-hospital me-2" aria-hidden="true"></i>Find eye hospitals
+            </a>
+          {% endif %}
+          <a href="{{ url_for('main.compare') }}" class="btn btn-outline-primary btn-lg">
+            Compare prices
           </a>
-        {% elif not current_user.is_authenticated %}
-          <a href="{{ url_for('auth.register_patient') }}" class="btn btn-primary btn-lg">
-            <i class="bi bi-person-plus me-2" aria-hidden="true"></i>Create a patient account
-          </a>
-        {% else %}
-          <a href="{{ url_for('main.hospitals') }}" class="btn btn-primary btn-lg">
-            <i class="bi bi-hospital me-2" aria-hidden="true"></i>Find eye hospitals
-          </a>
-        {% endif %}
-        <a href="{{ url_for('main.compare') }}" class="btn btn-outline-primary btn-lg">
-          Compare procedure prices
-        </a>
+        </div>
+      </div>
+
+      <div class="home-hero__visual">
+      <!-- Decorative iris photographs are not screening samples or model inputs. -->
+      <div class="home-eye-collage" aria-hidden="true">
+        <img class="home-eye-photo home-eye-photo--one"
+             src="{{ url_for('static', filename='img/photo-f135481536.webp') }}"
+             srcset="{{ url_for('static', filename='img/photo-f135481536-500.webp') }} 500w, {{ url_for('static', filename='img/photo-f135481536-960.webp') }} 960w, {{ url_for('static', filename='img/photo-f135481536.webp') }} 1280w"
+             sizes="25vw" width="1280" height="1280" alt="" fetchpriority="high" decoding="async" data-source="stand-in" data-subject="human-eye">
+        <img class="home-eye-photo home-eye-photo--two"
+             src="{{ url_for('static', filename='img/photo-f78106963.webp') }}"
+             srcset="{{ url_for('static', filename='img/photo-f78106963-500.webp') }} 500w, {{ url_for('static', filename='img/photo-f78106963-960.webp') }} 960w, {{ url_for('static', filename='img/photo-f78106963.webp') }} 1280w"
+             sizes="25vw" width="1280" height="853" alt="" decoding="async" data-source="stand-in" data-subject="human-eye">
+        <img class="home-eye-photo home-eye-photo--three"
+             src="{{ url_for('static', filename='img/photo-f22437838.webp') }}"
+             srcset="{{ url_for('static', filename='img/photo-f22437838-500.webp') }} 500w, {{ url_for('static', filename='img/photo-f22437838-960.webp') }} 960w, {{ url_for('static', filename='img/photo-f22437838.webp') }} 1280w"
+             sizes="25vw" width="1280" height="962" alt="" decoding="async" data-source="stand-in" data-subject="human-eye">
+        <img class="home-eye-photo home-eye-photo--four"
+             src="{{ url_for('static', filename='img/photo-f136090100.webp') }}"
+             srcset="{{ url_for('static', filename='img/photo-f136090100-500.webp') }} 500w, {{ url_for('static', filename='img/photo-f136090100-960.webp') }} 960w, {{ url_for('static', filename='img/photo-f136090100.webp') }} 1200w"
+             sizes="25vw" width="1200" height="580" alt="" decoding="async" data-source="stand-in" data-subject="human-eye">
+        <img class="home-eye-photo home-eye-photo--five"
+             src="{{ url_for('static', filename='img/photo-f75794399.webp') }}"
+             srcset="{{ url_for('static', filename='img/photo-f75794399-500.webp') }} 500w, {{ url_for('static', filename='img/photo-f75794399-960.webp') }} 960w, {{ url_for('static', filename='img/photo-f75794399.webp') }} 1280w"
+             sizes="25vw" width="1280" height="692" alt="" decoding="async" data-source="stand-in" data-subject="human-eye">
+        <img class="home-eye-photo home-eye-photo--six"
+             src="{{ url_for('static', filename='img/photo-f3854044.webp') }}"
+             srcset="{{ url_for('static', filename='img/photo-f3854044-500.webp') }} 500w, {{ url_for('static', filename='img/photo-f3854044-960.webp') }} 960w, {{ url_for('static', filename='img/photo-f3854044.webp') }} 1280w"
+             sizes="25vw" width="1280" height="1113" alt="" decoding="async" data-source="stand-in" data-subject="human-eye">
+      </div>
+
+      <aside class="home-preview" aria-labelledby="screening-preview-title">
+        <div class="home-preview__head">
+          <div class="home-preview__brand">
+            <img src="{{ url_for('static', filename='img/logo.svg', v='3') }}" alt="">
+            <span>EyeCare AI</span>
+          </div>
+          <span class="home-preview__tag">Screening scale</span>
+        </div>
+        <h2 id="screening-preview-title">Five DR grades</h2>
+        <div class="home-grade-scale" aria-label="Diabetic retinopathy grading scale">
+          <div class="home-grade">
+            <span class="home-grade__number">0</span>
+            <span class="home-grade__label">No DR</span>
+          </div>
+          <div class="home-grade">
+            <span class="home-grade__number">1</span>
+            <span class="home-grade__label">Mild</span>
+          </div>
+          <div class="home-grade">
+            <span class="home-grade__number">2</span>
+            <span class="home-grade__label">Moderate</span>
+          </div>
+          <div class="home-grade">
+            <span class="home-grade__number">3</span>
+            <span class="home-grade__label">Severe</span>
+          </div>
+          <div class="home-grade">
+            <span class="home-grade__number">4</span>
+            <span class="home-grade__label">Proliferative DR</span>
+          </div>
+        </div>
+      </aside>
       </div>
     </div>
-
-    <aside class="home-preview" aria-labelledby="screening-preview-title">
-      <div class="home-preview__head">
-        <div class="home-preview__brand">
-          <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="">
-          <span>EyeCare AI</span>
-        </div>
-        <span class="home-preview__tag">Screening overview</span>
-      </div>
-      <h2 id="screening-preview-title">Five DR grades</h2>
-      <div class="home-grade-scale" aria-label="Diabetic retinopathy grading scale">
-        <div class="home-grade">
-          <span class="home-grade__number">0</span>
-          <span class="home-grade__label">No DR</span>
-        </div>
-        <div class="home-grade">
-          <span class="home-grade__number">1</span>
-          <span class="home-grade__label">Mild</span>
-        </div>
-        <div class="home-grade">
-          <span class="home-grade__number">2</span>
-          <span class="home-grade__label">Moderate</span>
-        </div>
-        <div class="home-grade">
-          <span class="home-grade__number">3</span>
-          <span class="home-grade__label">Severe</span>
-        </div>
-        <div class="home-grade">
-          <span class="home-grade__number">4</span>
-          <span class="home-grade__label">Proliferative DR</span>
-        </div>
-      </div>
-    </aside>
   </div>
 </section>
 
@@ -124,7 +158,7 @@
       <h2>From image to follow-up</h2>
       <p>Each step connects the screening result with practical information for care.</p>
     </div>
-    <div class="row g-3 g-lg-4">
+    <div class="row g-3 g-lg-4 home-steps-row">
       <div class="col-md-4">
         <article class="home-step-card">
           <span class="home-step-number">1</span>
@@ -206,4 +240,21 @@
     </div>
   </div>
 </section>
+<script>
+  (function () {
+    const steps = document.querySelector(".home-steps-row");
+    const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!steps || reduceMotion || !("IntersectionObserver" in window)) return;
+
+    steps.classList.add("is-motion-ready");
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        steps.classList.add("is-in-view");
+        observer.disconnect();
+      }
+    }, { threshold: 0.35 });
+
+    observer.observe(steps);
+  })();
+</script>
 {% endblock %}
