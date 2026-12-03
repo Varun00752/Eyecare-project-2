@@ -4,6 +4,19 @@ import secrets
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 IS_VERCEL = bool(os.environ.get("VERCEL"))
 
+
+def _get_database_url(default_sqlite_path):
+    """Return DATABASE_URL (normalizing postgres:// to postgresql+psycopg://) or SQLite fallback."""
+    url = os.environ.get("DATABASE_URL", "").strip()
+    if not url:
+        return f"sqlite:///{default_sqlite_path}"
+    if url.startswith("postgres://"):
+        url = "postgresql+psycopg://" + url[len("postgres://"):]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+psycopg://" + url[len("postgresql://"):]
+    return url
+
+
 class Config:
     # Secret key from environment variable with development fallback
     SECRET_KEY = os.environ.get("SECRET_KEY")
@@ -24,19 +37,18 @@ class Config:
             except Exception:
                 pass
 
-        SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", f"sqlite:///{db_path}")
+        SQLALCHEMY_DATABASE_URI = _get_database_url(db_path)
         UPLOAD_FOLDER = "/tmp/uploads"
         HEATMAP_FOLDER = "/tmp/heatmaps"
         REPORT_FOLDER = "/tmp/reports"
     else:
-        SQLALCHEMY_DATABASE_URI = os.environ.get(
-            "DATABASE_URL", f"sqlite:///{os.path.join(BASE_DIR, 'eyecare.db')}"
-        )
+        SQLALCHEMY_DATABASE_URI = _get_database_url(os.path.join(BASE_DIR, "eyecare.db"))
         UPLOAD_FOLDER = os.path.join(BASE_DIR, "static", "uploads")
         HEATMAP_FOLDER = os.path.join(BASE_DIR, "static", "heatmaps")
         REPORT_FOLDER = os.path.join(BASE_DIR, "static", "reports")
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
 
     # 10 MB file size limit
     MAX_CONTENT_LENGTH = 10 * 1024 * 1024
