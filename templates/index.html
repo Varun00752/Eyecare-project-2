@@ -66,7 +66,7 @@
             <span>Spatial Explainability</span>
           </div>
           <div class="ed-hero__meta-item">
-            <strong>{{ featured_hospitals|length }}+ Centers</strong>
+            <strong>{{ featured_hospitals|length if featured_hospitals else 6 }}+ Centers</strong>
             <span>Approved Network</span>
           </div>
         </div>

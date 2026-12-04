@@ -63,6 +63,7 @@
 /* Base Reset & Typography */
 html {
   scroll-behavior: auto;
+  overflow-x: clip;
 }
 
 body {
@@ -75,6 +76,7 @@ body {
   flex-direction: column;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
 }
 
 .main-content--home .container {
@@ -1385,6 +1387,64 @@ h3, h4, h5, h6 {
   .ed-stage-card {
     flex: 1 1 auto;
     min-height: auto;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .ed-hero {
+    padding: 2.25rem 0 2.75rem;
+  }
+
+  .ed-hero__title {
+    font-size: clamp(2.25rem, 9vw, 3rem);
+    margin-bottom: 1.15rem;
+  }
+
+  .ed-hero__lead {
+    font-size: 0.98rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .ed-hero__actions {
+    flex-direction: column;
+    align-items: stretch;
+    margin-bottom: 1.25rem;
+  }
+
+  .ed-hero__actions .btn {
+    width: 100%;
+    text-align: center;
+  }
+
+  .ed-hero__frame,
+  .ed-intro__media {
+    aspect-ratio: 4 / 3;
+  }
+
+  .ed-intro,
+  .ed-grades,
+  .ed-hospitals,
+  .ed-theatre__inner,
+  .ed-methodology__wrap {
+    padding: 3rem 0;
+  }
+
+  .ed-conclusion {
+    padding: 4rem 0;
+  }
+
+  .ed-grade-item {
+    padding: 1.25rem;
+  }
+
+  .ed-stage-card {
+    min-height: auto;
+    padding: 1.5rem 1.25rem;
+  }
+
+  .eyecare-fab {
+    right: 1rem;
+    bottom: 1rem;
   }
 }
 
