@@ -1,13 +1,44 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <circle cx="32" cy="32" r="29" fill="#0B6A61"/>
-  <circle cx="32" cy="32" r="28.25" stroke="#BFE9DE" stroke-width="1.5"/>
-  <g fill="#D8F5EC">
-    <path d="M32 11c5.8 5.2 8.6 10.1 8.1 15.1-.4 3.2-3.1 5.6-8.1 7.1-5-1.5-7.7-3.9-8.1-7.1C23.4 21.1 26.2 16.2 32 11Z"/>
-    <path d="M32 11c5.8 5.2 8.6 10.1 8.1 15.1-.4 3.2-3.1 5.6-8.1 7.1-5-1.5-7.7-3.9-8.1-7.1C23.4 21.1 26.2 16.2 32 11Z" transform="rotate(90 32 32)"/>
-    <path d="M32 11c5.8 5.2 8.6 10.1 8.1 15.1-.4 3.2-3.1 5.6-8.1 7.1-5-1.5-7.7-3.9-8.1-7.1C23.4 21.1 26.2 16.2 32 11Z" transform="rotate(180 32 32)"/>
-    <path d="M32 11c5.8 5.2 8.6 10.1 8.1 15.1-.4 3.2-3.1 5.6-8.1 7.1-5-1.5-7.7-3.9-8.1-7.1C23.4 21.1 26.2 16.2 32 11Z" transform="rotate(270 32 32)"/>
+  <defs>
+    <radialGradient id="forestDepth" cx="38%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#3E6E5A"/>
+      <stop offset="65%" stop-color="#284B3C"/>
+      <stop offset="100%" stop-color="#182E25"/>
+    </radialGradient>
+    <linearGradient id="champagneBezel" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E5CFA8"/>
+      <stop offset="50%" stop-color="#C5A77D"/>
+      <stop offset="100%" stop-color="#8F6E3E"/>
+    </linearGradient>
+    <radialGradient id="irisGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#182E25"/>
+      <stop offset="72%" stop-color="#224034"/>
+      <stop offset="100%" stop-color="#315A49"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Outer Sculpted Bezel & Forest Medallion -->
+  <circle cx="32" cy="32" r="30" fill="url(#forestDepth)" stroke="url(#champagneBezel)" stroke-width="2"/>
+  <circle cx="32" cy="32" r="26.5" stroke="#F6F4EF" stroke-opacity="0.22" stroke-width="0.75"/>
+
+  <!-- 8-Blade Optical Iris Aperture Diaphragm -->
+  <g stroke="url(#champagneBezel)" stroke-width="1.15" stroke-opacity="0.88" stroke-linecap="round">
+    <path d="M32 10.5C38.5 14.5 42 20.5 41.5 27.5"/>
+    <path d="M32 10.5C38.5 14.5 42 20.5 41.5 27.5" transform="rotate(45 32 32)"/>
+    <path d="M32 10.5C38.5 14.5 42 20.5 41.5 27.5" transform="rotate(90 32 32)"/>
+    <path d="M32 10.5C38.5 14.5 42 20.5 41.5 27.5" transform="rotate(135 32 32)"/>
+    <path d="M32 10.5C38.5 14.5 42 20.5 41.5 27.5" transform="rotate(180 32 32)"/>
+    <path d="M32 10.5C38.5 14.5 42 20.5 41.5 27.5" transform="rotate(225 32 32)"/>
+    <path d="M32 10.5C38.5 14.5 42 20.5 41.5 27.5" transform="rotate(270 32 32)"/>
+    <path d="M32 10.5C38.5 14.5 42 20.5 41.5 27.5" transform="rotate(315 32 32)"/>
   </g>
-  <circle cx="32" cy="32" r="7.5" fill="#0B514B"/>
-  <circle cx="32" cy="32" r="5.25" stroke="#74D7C2" stroke-width="1.5"/>
-  <path d="m32 27.25 1.55 3.2 3.2 1.55-3.2 1.55L32 36.75l-1.55-3.2-3.2-1.55 3.2-1.55L32 27.25Z" fill="#F7D594"/>
+
+  <!-- Architectural Eye Contour -->
+  <path d="M10.5 32C16.2 21.8 23.6 17 32 17C40.4 17 47.8 21.8 53.5 32C47.8 42.2 40.4 47 32 47C23.6 47 16.2 42.2 10.5 32Z" fill="#182E25" fill-opacity="0.45" stroke="#F6F4EF" stroke-width="1.65" stroke-linejoin="round"/>
+
+  <!-- Precision Iris & Pupil Core -->
+  <circle cx="32" cy="32" r="10.5" fill="url(#irisGlow)" stroke="url(#champagneBezel)" stroke-width="1.75"/>
+  <circle cx="32" cy="32" r="7.2" stroke="#F6F4EF" stroke-opacity="0.35" stroke-width="0.75" stroke-dasharray="1.5 2.5"/>
+  <circle cx="32" cy="32" r="4.2" fill="#F6F4EF"/>
+  <circle cx="34.2" cy="29.8" r="1.4" fill="#315A49"/>
 </svg>

@@ -17,7 +17,8 @@ def _site_base_url():
 
 @main_bp.route("/")
 def index():
-    return render_template("index.html")
+    featured_hospitals = Hospital.query.filter_by(approved=1).order_by(Hospital.id.asc()).limit(3).all()
+    return render_template("index.html", featured_hospitals=featured_hospitals)
 
 
 @main_bp.route("/hospitals")

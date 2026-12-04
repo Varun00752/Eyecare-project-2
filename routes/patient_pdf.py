@@ -31,7 +31,7 @@ def generate_scan_pdf(scan):
         fontName="Helvetica-Bold",
         fontSize=20,
         leading=24,
-        textColor=colors.HexColor("#0d9488"),
+        textColor=colors.HexColor("#315A49"),
         alignment=1  # Center
     )
 
@@ -41,7 +41,7 @@ def generate_scan_pdf(scan):
         fontName="Helvetica",
         fontSize=10,
         leading=14,
-        textColor=colors.HexColor("#64748b"),
+        textColor=colors.HexColor("#89958A"),
         alignment=1  # Center
     )
 
@@ -51,7 +51,7 @@ def generate_scan_pdf(scan):
         fontName="Helvetica-Bold",
         fontSize=12,
         leading=16,
-        textColor=colors.HexColor("#0f766e"),
+        textColor=colors.HexColor("#224034"),
         spaceBefore=8,
         spaceAfter=6
     )
@@ -62,7 +62,7 @@ def generate_scan_pdf(scan):
         fontName="Helvetica",
         fontSize=9,
         leading=13,
-        textColor=colors.HexColor("#1e293b")
+        textColor=colors.HexColor("#202522")
     )
 
     disclaimer_style = ParagraphStyle(
@@ -71,7 +71,7 @@ def generate_scan_pdf(scan):
         fontName="Helvetica-Bold",
         fontSize=8.5,
         leading=12,
-        textColor=colors.HexColor("#1e40af"),
+        textColor=colors.HexColor("#224034"),
         alignment=1
     )
 
@@ -221,8 +221,8 @@ def generate_scan_pdf(scan):
     disclaimer_p = Paragraph(disclaimer_text, disclaimer_style)
     disclaimer_table = Table([[disclaimer_p]], colWidths=[540])
     disclaimer_table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#eff6ff")),
-        ("BOX", (0, 0), (-1, -1), 1, colors.HexColor("#3b82f6")),
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F6F4EF")),
+        ("BOX", (0, 0), (-1, -1), 1, colors.HexColor("#315A49")),
         ("PADDING", (0, 0), (-1, -1), 8),
     ]))
     story.append(disclaimer_table)

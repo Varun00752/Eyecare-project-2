@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Diabetic Retinopathy Screening &amp; Eye Care | EyeCare AI{% endblock %}
-{% block meta_description %}Upload a retinal image for an AI-assisted diabetic retinopathy screening, then compare eye-care prices and find hospitals.{% endblock %}
-{% block og_title %}Diabetic Retinopathy Screening &amp; Eye Care | EyeCare AI{% endblock %}
+{% block title %}EyeCare AI — Retinal Screening, Grad-CAM Explainability &amp; Ophthalmic Care{% endblock %}
+{% block meta_description %}Editorial diabetic retinopathy screening with Grad-CAM explainability, verified eye hospital directory, transparent INR price comparison, and appointment scheduling.{% endblock %}
+{% block og_title %}EyeCare AI — Diabetic Retinopathy Screening &amp; Eye Care Network{% endblock %}
 {% block schema %}
 <script type="application/ld+json">
 {
@@ -9,252 +9,584 @@
   "@type": "WebSite",
   "name": "EyeCare AI",
   "url": "{{ url_for('main.index', _external=True) }}",
-  "description": "AI-assisted diabetic retinopathy screening with a hospital directory and procedure price comparison."
+  "description": "AI-assisted diabetic retinopathy screening with Grad-CAM heatmaps, hospital directory, and procedure price comparison."
 }
 </script>
 {% endblock %}
+
 {% block content %}
-<section class="home-hero home-hero--editorial">
+<!-- 1. EDITORIAL HERO -->
+<section class="ed-hero">
   <div class="container">
-    <div class="home-hero__grid">
-      <div class="home-hero__copy">
-        <p class="home-eyebrow"><i class="bi bi-eye" aria-hidden="true"></i> Eye screening for patients</p>
-        <h1>Diabetic retinopathy screening</h1>
-        <div class="home-hero__intro">
-          <p class="home-hero__lead">
-            AI retinal screening, heatmaps, and guidance for your ophthalmologist.
-          </p>
-        </div>
-        <div class="home-hero__actions">
+    <div class="ed-hero__grid">
+      <div class="ed-hero__copy">
+        <p class="ed-eyebrow ed-hero-stagger">Ophthalmic Screening Intelligence</p>
+        <h1 class="ed-hero__title ed-hero-stagger">
+          Clarity before <em>symptoms</em> appear.
+        </h1>
+        <p class="ed-hero__lead ed-hero-stagger">
+          Preliminary diabetic retinopathy grading from fundus photography, paired with Grad-CAM visual explainability, clinical PDF reporting, and transparent hospital pricing.
+        </p>
+        <div class="ed-hero__actions ed-hero-stagger">
           {% if current_user.is_authenticated and current_user.role == 'patient' %}
-            <a href="{{ url_for('patient.scan_new') }}" class="btn btn-primary btn-lg">
-              <i class="bi bi-camera me-2" aria-hidden="true"></i>Start a retinal scan
+            <a href="{{ url_for('patient.scan_new') }}" class="btn btn-primary btn-lg btn-magnetic">
+              Begin Retinal Scan <i class="bi bi-arrow-right ms-2" aria-hidden="true"></i>
             </a>
           {% elif not current_user.is_authenticated %}
-            <a href="{{ url_for('auth.register_patient') }}" class="btn btn-primary btn-lg">
-              <i class="bi bi-person-plus me-2" aria-hidden="true"></i>Create patient account
+            <a href="{{ url_for('auth.login_patient', next=url_for('patient.scan_new')) }}" class="btn btn-primary btn-lg btn-magnetic">
+              Login to Scan <i class="bi bi-arrow-right ms-2" aria-hidden="true"></i>
             </a>
           {% else %}
-            <a href="{{ url_for('main.hospitals') }}" class="btn btn-primary btn-lg">
-              <i class="bi bi-hospital me-2" aria-hidden="true"></i>Find eye hospitals
+            <a href="{{ url_for('main.compare') }}" class="btn btn-primary btn-lg btn-magnetic">
+              Compare Procedure Prices <i class="bi bi-arrow-right ms-2" aria-hidden="true"></i>
             </a>
           {% endif %}
-          <a href="{{ url_for('main.compare') }}" class="btn btn-outline-primary btn-lg">
-            Compare prices
+          <a href="{{ url_for('main.hospitals') }}" class="btn btn-outline-primary btn-lg">
+            Explore Hospitals
+          </a>
+        </div>
+        <div class="d-flex flex-wrap gap-4 mb-4 small ed-hero-stagger">
+          <a href="{{ url_for('main.compare') }}" class="text-decoration-none text-forest fw-medium">
+            Compare Procedure Prices <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+          </a>
+          {% if not current_user.is_authenticated %}
+            <a href="{{ url_for('auth.register_patient') }}" class="text-decoration-none text-secondary fw-medium">
+              Create Patient Account <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+            </a>
+          {% endif %}
+        </div>
+
+        <div class="ed-hero__meta ed-hero-stagger">
+          <div class="ed-hero__meta-item">
+            <strong>Grades 0–4</strong>
+            <span>ICDR Severity Scale</span>
+          </div>
+          <div class="ed-hero__meta-item">
+            <strong>Grad-CAM</strong>
+            <span>Spatial Explainability</span>
+          </div>
+          <div class="ed-hero__meta-item">
+            <strong>{{ featured_hospitals|length }}+ Centers</strong>
+            <span>Approved Network</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ed-hero__visual">
+        <div class="ed-hero__frame" id="heroFrame">
+          <img
+            class="ed-hero__img"
+            id="heroParallaxImg"
+            src="{{ url_for('static', filename='img/photo-f135481536.webp') }}"
+            srcset="{{ url_for('static', filename='img/photo-f135481536-500.webp') }} 500w, {{ url_for('static', filename='img/photo-f135481536-960.webp') }} 960w, {{ url_for('static', filename='img/photo-f135481536.webp') }} 1280w"
+            sizes="(max-width: 991px) 100vw, 42vw"
+            alt="Close-up human eye iris photography"
+            fetchpriority="high"
+            decoding="async"
+          >
+          <div class="ed-hero__caption">
+            <div>
+              <div class="ed-hero__caption-sub">Screening Aid</div>
+              <div class="ed-hero__caption-title">Retinal Fundus &amp; Grad-CAM</div>
+            </div>
+            <a href="#screening-theatre" class="btn btn-sm btn-outline-primary">Explore</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. INTRODUCTION — SPLIT COMPOSITION -->
+<section class="ed-intro">
+  <div class="container">
+    <div class="ed-intro__grid">
+      <div class="ed-intro__media ed-clip-reveal">
+        <img
+          src="{{ url_for('static', filename='img/photo-f78106963.webp') }}"
+          srcset="{{ url_for('static', filename='img/photo-f78106963-500.webp') }} 500w, {{ url_for('static', filename='img/photo-f78106963-960.webp') }} 960w, {{ url_for('static', filename='img/photo-f78106963.webp') }} 1280w"
+          sizes="(max-width: 991px) 100vw, 45vw"
+          alt="Detailed clinical eye examination visual"
+          loading="lazy"
+        >
+      </div>
+
+      <div class="ed-intro__body">
+        <p class="ed-eyebrow ed-reveal">The Clinical Imperative</p>
+        <h2 class="ed-intro__title ed-reveal">Silent microvascular changes demand earlier visibility.</h2>
+        <p class="ed-reveal text-secondary mb-3">
+          Diabetic retinopathy progresses quietly across the retina long before vision blurs. Regular fundus screening allows ophthalmologists to intervene with laser photocoagulation or anti-VEGF therapy while central vision remains intact.
+        </p>
+        <p class="ed-reveal text-secondary mb-0">
+          EyeCare AI pairs automated five-grade screening with spatial Grad-CAM heatmaps, then connects patients directly to verified eye hospitals and transparent sample procedure ranges.
+        </p>
+
+        <div class="ed-intro__stat-row ed-reveal">
+          <div class="ed-intro__stat">
+            <strong>380 &times; 380</strong>
+            <span>Ben Graham local-normalized fundus input resolution</span>
+          </div>
+          <div class="ed-intro__stat">
+            <strong>PDF + DICOM-ready</strong>
+            <span>Downloadable clinical summary for specialist review</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. PINNED AI SCREENING THEATRE (DARK SELECTED EXPERIENCE) -->
+<section class="ed-theatre" id="screening-theatre">
+  <div class="container">
+    <div class="ed-theatre__inner">
+      <div class="ed-theatre__grid">
+        <div>
+          <p class="ed-eyebrow ed-eyebrow--light">Interactive Screening Choreography</p>
+          <h2 class="ed-theatre__title">Inside the retinal analysis pipeline.</h2>
+          <p class="small mb-0 ed-theatre-muted" style="max-width: 34rem;">
+            Scroll to step through how a patient's fundus photograph is validated, scanned, and interpreted with Grad-CAM attention mapping.
+          </p>
+
+          <div class="ed-theatre__steps" id="theatreSteps">
+            <div class="ed-theatre__step is-active" data-step="0">
+              <div class="ed-theatre__step-num">01 &bull; Fundus Validation</div>
+              <h3>Border &amp; Illumination Verification</h3>
+              <p>Confirms minimum resolution, dark circular margins, and retinal orange-red chromaticity.</p>
+            </div>
+            <div class="ed-theatre__step" data-step="1">
+              <div class="ed-theatre__step-num">02 &bull; Feature Extraction</div>
+              <h3>Ben Graham Normalization &amp; Scan</h3>
+              <p>Crops black borders and enhances microvascular contrast across exudates and hemorrhages.</p>
+            </div>
+            <div class="ed-theatre__step" data-step="2">
+              <div class="ed-theatre__step-num">03 &bull; Grad-CAM Explainability</div>
+              <h3>Spatial Attention Heatmap Reveal</h3>
+              <p>Gradients from the final convolutional layer highlight focal lesions driving the prediction.</p>
+            </div>
+            <div class="ed-theatre__step" data-step="3">
+              <div class="ed-theatre__step-num">04 &bull; Clinical Triage</div>
+              <h3>5-Grade Classification &amp; Guidance</h3>
+              <p>Outputs severity grade (0–4), confidence distribution, PDF report, and specialist routing.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="ed-theatre__sticky">
+          <div class="ed-theatre__stage" id="theatreStage">
+            <img
+              src="{{ url_for('static', filename='img/grade-2.png') }}"
+              alt="Sample retinal fundus photograph"
+              class="ed-theatre__img-base"
+            >
+            <img
+              src="{{ url_for('static', filename='img/sample-heatmap.png') }}"
+              alt="Grad-CAM attention heatmap overlay"
+              class="ed-theatre__img-heat"
+              id="theatreHeatImg"
+            >
+            <div class="ed-theatre__scanline" id="theatreScanline"></div>
+            <div class="ed-theatre__hud">
+              <div>
+                <div class="ed-theatre__hud-label" id="theatreHudLabel">Stage 01 &bull; Validation</div>
+                <div class="ed-theatre__hud-value" id="theatreHudValue">Fundus Geometry Verified</div>
+              </div>
+              <span class="badge badge-champagne">Sample Preview</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. DR GRADES — 5-STAGE VISUAL TIMELINE -->
+<section class="ed-grades" id="dr-grades">
+  <div class="container">
+    <div class="mb-5">
+      <p class="ed-eyebrow ed-reveal">Clinical Taxonomy</p>
+      <h2 class="ed-intro__title ed-reveal mb-2">Five stages of diabetic retinopathy.</h2>
+      <p class="text-secondary ed-reveal mb-0" style="max-width: 38rem;">
+        Every scan is classified along the five-grade clinical spectrum, pairing each stage with tailored follow-up urgency.
+      </p>
+    </div>
+
+    <div class="ed-grades__grid">
+      <div class="ed-grades__sticky">
+        <div class="ed-grades__visual-frame" id="gradeVisualFrame">
+          <img src="{{ url_for('static', filename='img/grade-0.png') }}" alt="Grade 0 No DR fundus" class="ed-grades__visual-img is-active" data-grade-img="0">
+          <img src="{{ url_for('static', filename='img/grade-1.png') }}" alt="Grade 1 Mild NPDR fundus" class="ed-grades__visual-img" data-grade-img="1">
+          <img src="{{ url_for('static', filename='img/grade-2.png') }}" alt="Grade 2 Moderate NPDR fundus" class="ed-grades__visual-img" data-grade-img="2">
+          <img src="{{ url_for('static', filename='img/grade-3.png') }}" alt="Grade 3 Severe NPDR fundus" class="ed-grades__visual-img" data-grade-img="3">
+          <img src="{{ url_for('static', filename='img/grade-4.png', v='2') }}" alt="Grade 4 Proliferative DR fundus" class="ed-grades__visual-img" data-grade-img="4">
+        </div>
+        <div class="d-flex justify-content-between align-items-center small text-muted px-1">
+          <span id="gradeVisualCaption">Grade 0 — Healthy Retinal Vasculature</span>
+          <span>Sample Reference</span>
+        </div>
+      </div>
+
+      <div class="ed-grades__list" id="gradeTimelineList">
+        <article class="ed-grade-item is-active" data-grade="0" data-caption="Grade 0 — Healthy Retinal Vasculature">
+          <div class="ed-grade-item__header">
+            <span class="ed-grade-item__num">Grade 00</span>
+            <span class="badge badge-teal">Annual Screening</span>
+          </div>
+          <h3 class="ed-grade-item__title">No Diabetic Retinopathy</h3>
+          <p class="text-secondary small mb-0">No visible microaneurysms or retinal lesions. Continue routine glycemic control and repeat screening every 12 months.</p>
+        </article>
+
+        <article class="ed-grade-item" data-grade="1" data-caption="Grade 1 — Early Microaneurysms">
+          <div class="ed-grade-item__header">
+            <span class="ed-grade-item__num">Grade 01</span>
+            <span class="badge badge-teal">6–12 Months</span>
+          </div>
+          <h3 class="ed-grade-item__title">Mild Non-Proliferative DR</h3>
+          <p class="text-secondary small mb-0">Isolated microaneurysms appear in small retinal capillaries. Tighten blood sugar and blood pressure management and re-screen in 6–12 months.</p>
+        </article>
+
+        <article class="ed-grade-item" data-grade="2" data-caption="Grade 2 — Hemorrhages &amp; Exudates">
+          <div class="ed-grade-item__header">
+            <span class="ed-grade-item__num">Grade 02</span>
+            <span class="badge badge-champagne">Consult 1–3 Months</span>
+          </div>
+          <h3 class="ed-grade-item__title">Moderate Non-Proliferative DR</h3>
+          <p class="text-secondary small mb-0">More prominent microaneurysms, dot-blot hemorrhages, or hard exudates. Specialist ophthalmology evaluation is recommended within 1–3 months.</p>
+        </article>
+
+        <article class="ed-grade-item" data-grade="3" data-caption="Grade 3 — Extensive Retinal Ischemia">
+          <div class="ed-grade-item__header">
+            <span class="ed-grade-item__num">Grade 03</span>
+            <span class="badge bg-warning-subtle text-dark border">Urgent Review</span>
+          </div>
+          <h3 class="ed-grade-item__title">Severe Non-Proliferative DR</h3>
+          <p class="text-secondary small mb-0">Widespread vascular blockage signals high risk of neovascularization. Urgent ophthalmologist consultation is advised.</p>
+        </article>
+
+        <article class="ed-grade-item" data-grade="4" data-caption="Grade 4 — Neovascularization &amp; Attention Map">
+          <div class="ed-grade-item__header">
+            <span class="ed-grade-item__num">Grade 04</span>
+            <span class="badge bg-danger-subtle text-danger border">Immediate Care</span>
+          </div>
+          <h3 class="ed-grade-item__title">Proliferative DR (PDR)</h3>
+          <p class="text-secondary small mb-0">Fragile new blood vessels proliferate across the retina or optic disc. Seek immediate vitreoretinal specialist care for laser or anti-VEGF treatment.</p>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. METHODOLOGY — 7-STAGE HORIZONTAL STORYTELLING -->
+<section class="ed-methodology" id="methodologySection">
+  <div class="ed-methodology__wrap">
+    <div class="container">
+      <div class="ed-methodology__head">
+        <div>
+          <p class="ed-eyebrow">End-to-End Architecture</p>
+          <h2 class="ed-intro__title mb-0">Seven stages from upload to care.</h2>
+        </div>
+        <p class="text-muted small mb-0 d-none d-lg-block" style="max-width: 22rem;">
+          Scroll horizontally through the clinical &amp; technical workflow connecting screening to hospital booking.
+        </p>
+      </div>
+
+      <div class="ed-methodology__progress-track">
+        <div class="ed-methodology__progress-fill" id="methodologyProgress"></div>
+      </div>
+
+      <div class="ed-methodology__track" id="methodologyTrack">
+        <article class="ed-stage-card is-active">
+          <div class="ed-stage-card__num">01</div>
+          <div>
+            <h3>Secure Intake</h3>
+            <p>Authenticated patient upload validates PNG/JPG format, 10 MB ceiling, and UUID-renamed storage.</p>
+          </div>
+        </article>
+
+        <article class="ed-stage-card">
+          <div class="ed-stage-card__num">02</div>
+          <div>
+            <h3>Fundus Verification</h3>
+            <p>Checks minimum 100&times;100 dimensions, circular dark margins, and retinal chromaticity before inference.</p>
+          </div>
+        </article>
+
+        <article class="ed-stage-card">
+          <div class="ed-stage-card__num">03</div>
+          <div>
+            <h3>Ben Graham Enhancement</h3>
+            <p>Crops black borders, resizes to 380&times;380, and normalizes local illumination to surface fine lesions.</p>
+          </div>
+        </article>
+
+        <article class="ed-stage-card">
+          <div class="ed-stage-card__num">04</div>
+          <div>
+            <h3>Deep Learning Grading</h3>
+            <p>EfficientNet model evaluates 5 DR classes with calibrated softmax probabilities or demo fallback.</p>
+          </div>
+        </article>
+
+        <article class="ed-stage-card">
+          <div class="ed-stage-card__num">05</div>
+          <div>
+            <h3>Grad-CAM Overlay</h3>
+            <p>Backpropagates gradients to the top convolutional layer, rendering an interpretable attention map.</p>
+          </div>
+        </article>
+
+        <article class="ed-stage-card">
+          <div class="ed-stage-card__num">06</div>
+          <div>
+            <h3>Clinical PDF Dossier</h3>
+            <p>ReportLab compiles patient metadata, original fundus, heatmap, grade, and medical notice into a PDF.</p>
+          </div>
+        </article>
+
+        <article class="ed-stage-card">
+          <div class="ed-stage-card__num">07</div>
+          <div>
+            <h3>Hospital Routing</h3>
+            <p>Grades &ge; 2 surface specialist eye centers with transparent sample INR ranges and direct booking.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. HOSPITALS EDITORIAL SHOWCASE -->
+<section class="ed-hospitals">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+      <div>
+        <p class="ed-eyebrow ed-reveal">Verified Network</p>
+        <h2 class="ed-intro__title ed-reveal mb-2">Partner ophthalmology centers.</h2>
+        <p class="text-secondary ed-reveal mb-0" style="max-width: 36rem;">
+          Compare sample INR procedure ranges across admin-approved eye hospitals before scheduling your consultation.
+        </p>
+      </div>
+      <a href="{{ url_for('main.hospitals') }}" class="btn btn-outline-primary ed-reveal">
+        View Full Directory <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+      </a>
+    </div>
+
+    <div class="ed-hospital-row" id="hospitalShowcaseRow">
+      {% for h in featured_hospitals %}
+        <article class="ed-hospital-card ed-reveal" data-delay="{{ loop.index0 * 0.1 }}">
+          <div>
+            <div class="ed-hospital-card__city">{{ h.city }}</div>
+            <h3 class="ed-hospital-card__name">{{ h.name }}</h3>
+            <p class="small text-secondary mb-4">{{ h.description|truncate(130, True, '...') if h.description else 'Specialized ophthalmic and vitreoretinal care center.' }}</p>
+          </div>
+          <div class="pt-3 border-top d-flex justify-content-between align-items-center">
+            <span class="small text-muted">{{ h.hospital_procedures|length }} procedures listed</span>
+            <a href="{{ url_for('main.hospital_detail', hospital_id=h.id) }}" class="small fw-semibold text-decoration-none text-forest">
+              Inspect Clinic <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+            </a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- 7. CONCLUSION — CINEMATIC CTA -->
+<section class="ed-conclusion">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-8">
+        <p class="ed-eyebrow ed-eyebrow--light ed-reveal">Begin Screening</p>
+        <h2 class="ed-conclusion__title ed-reveal">
+          Retinal clarity, <em>explained</em> for every patient.
+        </h2>
+        <p class="ed-reveal mb-4 ed-theatre-muted" style="max-width: 34rem;">
+          Upload a retinal fundus photograph to receive an instant five-grade screening assessment, Grad-CAM heatmap, and downloadable clinical report.
+        </p>
+        <div class="d-flex flex-wrap gap-3 ed-reveal">
+          {% if current_user.is_authenticated and current_user.role == 'patient' %}
+            <a href="{{ url_for('patient.scan_new') }}" class="btn btn-champagne btn-lg btn-magnetic">
+              Start Retinal Scan
+            </a>
+          {% elif not current_user.is_authenticated %}
+            <a href="{{ url_for('auth.register_patient') }}" class="btn btn-champagne btn-lg btn-magnetic">
+              Create Patient Account
+            </a>
+          {% else %}
+            <a href="{{ url_for('main.hospitals') }}" class="btn btn-champagne btn-lg btn-magnetic">
+              Browse Hospitals
+            </a>
+          {% endif %}
+          <a href="{{ url_for('main.compare') }}" class="btn btn-outline-ivory btn-lg">
+            Compare Prices
           </a>
         </div>
       </div>
 
-      <div class="home-hero__visual">
-      <!-- Decorative iris photographs are not screening samples or model inputs. -->
-      <div class="home-eye-collage" aria-hidden="true">
-        <img class="home-eye-photo home-eye-photo--one"
-             src="{{ url_for('static', filename='img/photo-f135481536.webp') }}"
-             srcset="{{ url_for('static', filename='img/photo-f135481536-500.webp') }} 500w, {{ url_for('static', filename='img/photo-f135481536-960.webp') }} 960w, {{ url_for('static', filename='img/photo-f135481536.webp') }} 1280w"
-             sizes="25vw" width="1280" height="1280" alt="" fetchpriority="high" decoding="async" data-source="stand-in" data-subject="human-eye">
-        <img class="home-eye-photo home-eye-photo--two"
-             src="{{ url_for('static', filename='img/photo-f78106963.webp') }}"
-             srcset="{{ url_for('static', filename='img/photo-f78106963-500.webp') }} 500w, {{ url_for('static', filename='img/photo-f78106963-960.webp') }} 960w, {{ url_for('static', filename='img/photo-f78106963.webp') }} 1280w"
-             sizes="25vw" width="1280" height="853" alt="" decoding="async" data-source="stand-in" data-subject="human-eye">
-        <img class="home-eye-photo home-eye-photo--three"
-             src="{{ url_for('static', filename='img/photo-f22437838.webp') }}"
-             srcset="{{ url_for('static', filename='img/photo-f22437838-500.webp') }} 500w, {{ url_for('static', filename='img/photo-f22437838-960.webp') }} 960w, {{ url_for('static', filename='img/photo-f22437838.webp') }} 1280w"
-             sizes="25vw" width="1280" height="962" alt="" decoding="async" data-source="stand-in" data-subject="human-eye">
-        <img class="home-eye-photo home-eye-photo--four"
-             src="{{ url_for('static', filename='img/photo-f136090100.webp') }}"
-             srcset="{{ url_for('static', filename='img/photo-f136090100-500.webp') }} 500w, {{ url_for('static', filename='img/photo-f136090100-960.webp') }} 960w, {{ url_for('static', filename='img/photo-f136090100.webp') }} 1200w"
-             sizes="25vw" width="1200" height="580" alt="" decoding="async" data-source="stand-in" data-subject="human-eye">
-        <img class="home-eye-photo home-eye-photo--five"
-             src="{{ url_for('static', filename='img/photo-f75794399.webp') }}"
-             srcset="{{ url_for('static', filename='img/photo-f75794399-500.webp') }} 500w, {{ url_for('static', filename='img/photo-f75794399-960.webp') }} 960w, {{ url_for('static', filename='img/photo-f75794399.webp') }} 1280w"
-             sizes="25vw" width="1280" height="692" alt="" decoding="async" data-source="stand-in" data-subject="human-eye">
-        <img class="home-eye-photo home-eye-photo--six"
-             src="{{ url_for('static', filename='img/photo-f3854044.webp') }}"
-             srcset="{{ url_for('static', filename='img/photo-f3854044-500.webp') }} 500w, {{ url_for('static', filename='img/photo-f3854044-960.webp') }} 960w, {{ url_for('static', filename='img/photo-f3854044.webp') }} 1280w"
-             sizes="25vw" width="1280" height="1113" alt="" decoding="async" data-source="stand-in" data-subject="human-eye">
-      </div>
-
-      <aside class="home-preview" aria-labelledby="screening-preview-title">
-        <div class="home-preview__head">
-          <div class="home-preview__brand">
-            <img src="{{ url_for('static', filename='img/logo.svg', v='3') }}" alt="">
-            <span>EyeCare AI</span>
-          </div>
-          <span class="home-preview__tag">Screening scale</span>
+      <div class="col-lg-4">
+        <div class="p-4 border" style="border-color: rgba(246, 244, 239, 0.2) !important; background: rgba(255,255,255,0.03);">
+          <div class="ed-eyebrow ed-eyebrow--light mb-2">Medical Notice</div>
+          <p class="small mb-0 ed-theatre-muted">
+            This is an AI screening aid, not a medical diagnosis. Please consult a qualified ophthalmologist. Listed procedure prices are sample INR estimates for demonstration.
+          </p>
         </div>
-        <h2 id="screening-preview-title">Five DR grades</h2>
-        <div class="home-grade-scale" aria-label="Diabetic retinopathy grading scale">
-          <div class="home-grade">
-            <span class="home-grade__number">0</span>
-            <span class="home-grade__label">No DR</span>
-          </div>
-          <div class="home-grade">
-            <span class="home-grade__number">1</span>
-            <span class="home-grade__label">Mild</span>
-          </div>
-          <div class="home-grade">
-            <span class="home-grade__number">2</span>
-            <span class="home-grade__label">Moderate</span>
-          </div>
-          <div class="home-grade">
-            <span class="home-grade__number">3</span>
-            <span class="home-grade__label">Severe</span>
-          </div>
-          <div class="home-grade">
-            <span class="home-grade__number">4</span>
-            <span class="home-grade__label">Proliferative DR</span>
-          </div>
-        </div>
-      </aside>
       </div>
     </div>
   </div>
 </section>
+{% endblock %}
 
-<section class="home-section home-section--white">
-  <div class="container">
-    <div class="home-section__heading">
-      <p class="home-kicker">Screening and care</p>
-      <h2>Eye-care tools in one place</h2>
-      <p>Review a screening, compare sample prices, and find a hospital for an appointment.</p>
-    </div>
-    <div class="row g-3 g-lg-4">
-      <div class="col-md-6 col-lg-4">
-        <article class="home-feature-card">
-          <div class="home-feature-icon"><i class="bi bi-eye" aria-hidden="true"></i></div>
-          <h3>Review a retinal scan</h3>
-          <p>See the screening grade, confidence, heatmap, and care guidance together.</p>
-          {% if current_user.is_authenticated and current_user.role == 'patient' %}
-            <a class="home-feature-link" href="{{ url_for('patient.scan_new') }}">Start a scan <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-          {% elif not current_user.is_authenticated %}
-            <a class="home-feature-link" href="{{ url_for('auth.login') }}">Sign in to scan <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-          {% endif %}
-        </article>
-      </div>
-      <div class="col-md-6 col-lg-4">
-        <article class="home-feature-card">
-          <div class="home-feature-icon"><i class="bi bi-currency-rupee" aria-hidden="true"></i></div>
-          <h3>Compare procedure prices</h3>
-          <p>Check sample INR price ranges by procedure and city before booking.</p>
-          <a class="home-feature-link" href="{{ url_for('main.compare') }}">Compare prices <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-        </article>
-      </div>
-      <div class="col-md-6 col-lg-4">
-        <article class="home-feature-card">
-          <div class="home-feature-icon"><i class="bi bi-hospital" aria-hidden="true"></i></div>
-          <h3>Find an eye hospital</h3>
-          <p>Browse hospital listings by city and the procedures they offer.</p>
-          <a class="home-feature-link" href="{{ url_for('main.hospitals') }}">Find hospitals <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-        </article>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="home-section home-section--soft">
-  <div class="container">
-    <div class="home-section__heading">
-      <p class="home-kicker">How it works</p>
-      <h2>From image to follow-up</h2>
-      <p>Each step connects the screening result with practical information for care.</p>
-    </div>
-    <div class="row g-3 g-lg-4 home-steps-row">
-      <div class="col-md-4">
-        <article class="home-step-card">
-          <span class="home-step-number">1</span>
-          <h3>Upload a retinal image</h3>
-          <p>Choose a fundus image for the diabetic retinopathy screening flow.</p>
-        </article>
-      </div>
-      <div class="col-md-4">
-        <article class="home-step-card">
-          <span class="home-step-number">2</span>
-          <h3>Review the screening</h3>
-          <p>Read the grade, confidence, heatmap, and guidance on the result page.</p>
-        </article>
-      </div>
-      <div class="col-md-4">
-        <article class="home-step-card">
-          <span class="home-step-number">3</span>
-          <h3>Plan a next step</h3>
-          <p>Compare sample procedure prices or book an appointment with a listed hospital.</p>
-        </article>
-      </div>
-    </div>
-    <div class="home-disclaimer" role="note">
-      <i class="bi bi-shield-check" aria-hidden="true"></i>
-      <p class="mb-0"><strong>Medical notice:</strong> This is an AI screening aid, not a medical diagnosis. Please consult a qualified ophthalmologist.</p>
-    </div>
-  </div>
-</section>
-
-<section class="home-section home-section--white">
-  <div class="container">
-    <div class="home-section__heading">
-      <p class="home-kicker">Patient information</p>
-      <h2>Questions about screening and prices</h2>
-    </div>
-    <div class="row g-3">
-      <div class="col-md-6">
-        <article class="home-faq-card">
-          <h3>What does the screening show?</h3>
-          <p class="mb-0">It returns a diabetic retinopathy grade from 0 to 4, with confidence information and a heatmap.</p>
-        </article>
-      </div>
-      <div class="col-md-6">
-        <article class="home-faq-card">
-          <h3>Are the listed prices exact quotes?</h3>
-          <p class="mb-0">No. Prices are sample INR ranges for demonstration. Confirm current costs directly with a hospital.</p>
-        </article>
-      </div>
-      <div class="col-md-6">
-        <article class="home-faq-card">
-          <h3>Can I download a report?</h3>
-          <p class="mb-0">A patient can download a PDF report from an individual screening result.</p>
-        </article>
-      </div>
-      <div class="col-md-6">
-        <article class="home-faq-card">
-          <h3>Is the screening a diagnosis?</h3>
-          <p class="mb-0">No. A qualified ophthalmologist should assess your eye health and advise on treatment.</p>
-        </article>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="home-section home-section--soft">
-  <div class="container">
-    <div class="home-close d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-4">
-      <div>
-        <h2>Start with a retinal scan</h2>
-        <p>Create a patient account to upload an image and review the screening report.</p>
-      </div>
-      {% if current_user.is_authenticated and current_user.role == 'patient' %}
-        <a href="{{ url_for('patient.scan_new') }}" class="btn btn-light btn-lg flex-shrink-0">Start a scan</a>
-      {% elif not current_user.is_authenticated %}
-        <a href="{{ url_for('auth.register_patient') }}" class="btn btn-light btn-lg flex-shrink-0">Create a patient account</a>
-      {% else %}
-        <a href="{{ url_for('main.hospitals') }}" class="btn btn-light btn-lg flex-shrink-0">Find eye hospitals</a>
-      {% endif %}
-    </div>
-  </div>
-</section>
+{% block scripts %}
 <script>
   (function () {
-    const steps = document.querySelector(".home-steps-row");
-    const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!steps || reduceMotion || !("IntersectionObserver" in window)) return;
+    "use strict";
 
-    steps.classList.add("is-motion-ready");
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        steps.classList.add("is-in-view");
-        observer.disconnect();
+    // Interactive Grade Selector (works with or without GSAP)
+    const gradeItems = Array.from(document.querySelectorAll("#gradeTimelineList .ed-grade-item"));
+    const gradeImgs = Array.from(document.querySelectorAll("#gradeVisualFrame .ed-grades__visual-img"));
+    const gradeCaption = document.getElementById("gradeVisualCaption");
+
+    function activateGrade(gradeIndex) {
+      gradeItems.forEach((item) => {
+        const isMatch = item.dataset.grade === String(gradeIndex);
+        item.classList.toggle("is-active", isMatch);
+        if (isMatch && gradeCaption) {
+          gradeCaption.textContent = item.dataset.caption || "";
+        }
+      });
+      gradeImgs.forEach((img) => {
+        img.classList.toggle("is-active", img.dataset.gradeImg === String(gradeIndex));
+      });
+    }
+
+    gradeItems.forEach((item) => {
+      item.addEventListener("click", () => activateGrade(item.dataset.grade));
+    });
+
+    const reducedMotion = window.EyeCareMotion && window.EyeCareMotion.reducedMotion;
+    if (reducedMotion || typeof gsap === "undefined" || typeof ScrollTrigger === "undefined") {
+      return;
+    }
+
+    // 1. Hero Staggered Entrance (lightweight GPU transform only)
+    gsap.from(".ed-hero-stagger", {
+      y: 22,
+      opacity: 0,
+      duration: 0.75,
+      stagger: 0.08,
+      ease: "power2.out",
+      clearProps: "transform"
+    });
+
+    // 3. Sticky AI Screening Theatre (single ScrollTrigger so steps progress strictly 0 -> 1 -> 2 -> 3)
+    const theatreStepsContainer = document.getElementById("theatreSteps");
+    const theatreSteps = Array.from(document.querySelectorAll("#theatreSteps .ed-theatre__step"));
+    const heatImg = document.getElementById("theatreHeatImg");
+    const scanline = document.getElementById("theatreScanline");
+    const hudLabel = document.getElementById("theatreHudLabel");
+    const hudValue = document.getElementById("theatreHudValue");
+
+    const hudStates = [
+      { label: "Stage 01 • Validation", value: "Fundus Geometry Verified" },
+      { label: "Stage 02 • Scanning", value: "Enhancing Retinal Contrast" },
+      { label: "Stage 03 • Grad-CAM", value: "Mapping Focal Lesions" },
+      { label: "Stage 04 • Triage", value: "Grade & Report Ready" }
+    ];
+
+    let activeTheatreIdx = -1;
+    function setTheatreStep(idx) {
+      if (idx === activeTheatreIdx) return;
+      activeTheatreIdx = idx;
+      theatreSteps.forEach((s, i) => s.classList.toggle("is-active", i === idx));
+      if (hudLabel && hudValue && hudStates[idx]) {
+        hudLabel.textContent = hudStates[idx].label;
+        hudValue.textContent = hudStates[idx].value;
       }
-    }, { threshold: 0.35 });
+      if (heatImg && scanline) {
+        if (idx === 0) {
+          gsap.to(scanline, { opacity: 0, y: 0, duration: 0.3 });
+          gsap.to(heatImg, { clipPath: "inset(0 100% 0 0)", duration: 0.45, ease: "power2.out" });
+        } else if (idx === 1) {
+          gsap.to(scanline, { opacity: 1, y: 180, duration: 0.5, ease: "power2.inOut" });
+          gsap.to(heatImg, { clipPath: "inset(0 65% 0 0)", duration: 0.45, ease: "power2.out" });
+        } else if (idx === 2) {
+          gsap.to(scanline, { opacity: 1, y: 340, duration: 0.5, ease: "power2.inOut" });
+          gsap.to(heatImg, { clipPath: "inset(0 0% 0 0)", duration: 0.5, ease: "power2.out" });
+        } else {
+          gsap.to(scanline, { opacity: 0, duration: 0.3 });
+          gsap.to(heatImg, { clipPath: "inset(0 0% 0 0)", duration: 0.4 });
+        }
+      }
+    }
 
-    observer.observe(steps);
+    theatreSteps.forEach((step, idx) => {
+      step.addEventListener("click", () => setTheatreStep(idx));
+    });
+
+    if (theatreStepsContainer) {
+      ScrollTrigger.create({
+        trigger: theatreStepsContainer,
+        start: "top 68%",
+        end: "bottom 42%",
+        scrub: true,
+        onUpdate: (self) => {
+          const idx = Math.min(3, Math.floor(self.progress * 4));
+          setTheatreStep(idx);
+        }
+      });
+    }
+
+    // 4. DR Grades Scroll-Triggered Active Stage
+    gradeItems.forEach((item) => {
+      ScrollTrigger.create({
+        trigger: item,
+        start: "top 60%",
+        end: "bottom 40%",
+        onEnter: () => activateGrade(item.dataset.grade),
+        onEnterBack: () => activateGrade(item.dataset.grade)
+      });
+    });
+
+    // 5. Methodology Staggered Card Reveal + Scrubbed Progress Line & Active Stage
+    const track = document.getElementById("methodologyTrack");
+    const stageCards = Array.from(document.querySelectorAll("#methodologyTrack .ed-stage-card"));
+    const progressFill = document.getElementById("methodologyProgress");
+    if (track && progressFill) {
+      gsap.from(stageCards, {
+        y: 28,
+        opacity: 0,
+        duration: 0.65,
+        stagger: 0.08,
+        ease: "power2.out",
+        clearProps: "transform",
+        scrollTrigger: {
+          trigger: track,
+          start: "top 82%",
+          once: true
+        }
+      });
+
+      stageCards.forEach((card, idx) => {
+        card.addEventListener("click", () => {
+          stageCards.forEach((c, i) => c.classList.toggle("is-active", i === idx));
+        });
+      });
+
+      gsap.to(progressFill, {
+        scaleX: 1,
+        ease: "none",
+        scrollTrigger: {
+          trigger: "#methodologySection",
+          start: "top 68%",
+          end: "bottom 38%",
+          scrub: true,
+          onUpdate: (self) => {
+            const activeStage = Math.min(stageCards.length - 1, Math.floor(self.progress * stageCards.length));
+            stageCards.forEach((card, i) => card.classList.toggle("is-active", i === activeStage));
+          }
+        }
+      });
+    }
   })();
 </script>
 {% endblock %}

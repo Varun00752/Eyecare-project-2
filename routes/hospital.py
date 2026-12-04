@@ -149,4 +149,6 @@ def view_scan(scan_id):
         abort(403)
 
     scan = Scan.query.get_or_404(scan_id)
-    return render_template("patient/scan_result.html", scan=scan, is_hospital_view=True)
+    from ml.predict import GRADE_ADVICE
+    advice = GRADE_ADVICE.get(scan.predicted_grade, "Please consult an ophthalmologist.")
+    return render_template("patient/scan_result.html", scan=scan, advice=advice, is_hospital_view=True)

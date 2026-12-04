@@ -31,59 +31,62 @@
 }
 </script>
 {% endblock %}
+
 {% block content %}
-<div class="container py-2">
+<div class="container">
   <nav aria-label="breadcrumb" class="mb-3">
-    <ol class="breadcrumb small">
-      <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Home</a></li>
-      <li class="breadcrumb-item"><a href="{{ url_for('main.hospitals') }}">Hospitals</a></li>
+    <ol class="breadcrumb small mb-0">
+      <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}" class="text-decoration-none">Overview</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('main.hospitals') }}" class="text-decoration-none">Hospitals</a></li>
       <li class="breadcrumb-item active" aria-current="page">{{ hospital.name }}</li>
     </ol>
   </nav>
 
-  <div class="card border-0 shadow-sm bg-white p-4 mb-4">
-    <div class="row align-items-center">
+  <div class="ed-panel mb-4">
+    <div class="row align-items-end g-4">
       <div class="col-lg-8">
         <div class="d-flex align-items-center gap-2 mb-2">
-          <span class="badge badge-teal"><i class="bi bi-check-circle me-1"></i>Approved listing</span>
-          <span class="badge bg-light text-dark border"><i class="bi bi-geo-alt me-1"></i>{{ hospital.city }}</span>
+          <span class="ed-eyebrow mb-0">{{ hospital.city }}</span>
+          <span class="badge badge-teal">Approved Listing</span>
         </div>
-        <h1 class="h2 fw-bold mb-2">{{ hospital.name }}</h1>
-        <p class="text-muted mb-2"><i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ hospital.address or 'Address on request' }}</p>
+        <h1 class="display-5 mb-2">{{ hospital.name }}</h1>
+        <p class="text-muted small mb-1"><i class="bi bi-geo-alt me-1"></i>{{ hospital.address or 'Address on request' }}</p>
         {% if hospital.phone %}
-          <p class="text-muted mb-2"><i class="bi bi-telephone-fill text-primary me-1"></i>{{ hospital.phone }}</p>
+          <p class="text-muted small mb-3"><i class="bi bi-telephone me-1"></i>{{ hospital.phone }}</p>
         {% endif %}
-        <p class="text-secondary mt-3 mb-0">{{ hospital.description or 'Specialized eye surgery and retinal laser care center.' }}</p>
+        <p class="text-secondary mb-0">{{ hospital.description or 'Specialized eye surgery and retinal laser care center.' }}</p>
       </div>
-      <div class="col-lg-4 text-lg-end mt-4 mt-lg-0">
+      <div class="col-lg-4 text-lg-end">
         {% if current_user.is_authenticated and current_user.role == 'patient' %}
-          <a href="{{ url_for('patient.book_appointment', hospital_id=hospital.id) }}" class="btn btn-primary btn-lg shadow-sm">
-            <i class="bi bi-calendar2-check me-2"></i>Book Appointment
+          <a href="{{ url_for('patient.book_appointment', hospital_id=hospital.id) }}" class="btn btn-primary btn-lg btn-magnetic">
+            Book Appointment
           </a>
         {% else %}
-          <a href="{{ url_for('auth.login', next=url_for('patient.book_appointment', hospital_id=hospital.id)) }}" class="btn btn-primary btn-lg shadow-sm">
-            <i class="bi bi-calendar2-check me-2"></i>Book Appointment
+          <a href="{{ url_for('auth.login', next=url_for('patient.book_appointment', hospital_id=hospital.id)) }}" class="btn btn-primary btn-lg btn-magnetic">
+            Book Appointment
           </a>
         {% endif %}
       </div>
     </div>
   </div>
 
-  <!-- Procedures & Transparent Pricing Table -->
-  <div class="card border-0 shadow-sm bg-white">
-    <div class="card-header bg-white border-bottom py-3 d-flex flex-wrap justify-content-between align-items-center">
-      <h5 class="fw-bold mb-0"><i class="bi bi-tags text-teal me-2"></i>Available Procedures & Pricing</h5>
-      <span class="badge bg-light text-secondary border">Sample prices for demo</span>
+  <div class="card">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <div class="ed-eyebrow mb-1">Fee Schedule</div>
+        <h2 class="h4 ed-serif mb-0">Available Procedures &amp; Sample Pricing</h2>
+      </div>
+      <span class="badge badge-champagne">Sample prices for demo</span>
     </div>
     <div class="card-body p-0">
       {% if procedures_offered %}
         <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
+          <table class="table table-bordered table-hover align-middle mb-0">
+            <thead>
               <tr>
-                <th>Procedure Name</th>
+                <th>Procedure</th>
                 <th>Category</th>
-                <th>Price Range (INR)</th>
+                <th>Sample Range (INR)</th>
                 <th>Clinical Notes</th>
                 <th class="text-end">Action</th>
               </tr>
@@ -91,17 +94,15 @@
             <tbody>
               {% for hp in procedures_offered %}
                 <tr>
-                  <td class="fw-semibold text-dark">{{ hp.procedure.name }}</td>
-                  <td><span class="badge bg-light text-dark border">{{ hp.procedure.category }}</span></td>
-                  <td>
-                    <span class="fw-bold text-teal">₹{{ "{:,}".format(hp.price_min) }}</span> - 
-                    <span class="fw-bold text-teal">₹{{ "{:,}".format(hp.price_max) }}</span>
-                    <div class="text-muted" style="font-size: 0.75rem;">Sample prices for demo</div>
+                  <td class="fw-semibold">{{ hp.procedure.name }}</td>
+                  <td><span class="badge badge-teal">{{ hp.procedure.category }}</span></td>
+                  <td class="text-nowrap">
+                    <span class="fw-semibold text-forest">₹{{ "{:,}".format(hp.price_min) }} – ₹{{ "{:,}".format(hp.price_max) }}</span>
                   </td>
-                  <td class="small text-muted">{{ hp.procedure.description|truncate(80) }}</td>
-                  <td class="text-end">
+                  <td class="small text-muted">{{ hp.procedure.description or '—' }}</td>
+                  <td class="text-end text-nowrap">
                     <a href="{{ url_for('patient.book_appointment', hospital_id=hospital.id, procedure=hp.procedure_id) }}" class="btn btn-sm btn-outline-primary">
-                      Book This
+                      Book
                     </a>
                   </td>
                 </tr>
@@ -110,7 +111,7 @@
           </table>
         </div>
       {% else %}
-        <div class="p-4 text-center text-muted">
+        <div class="p-4 text-center text-muted small">
           No procedures catalogued for this hospital yet.
         </div>
       {% endif %}

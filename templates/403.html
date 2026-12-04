@@ -1,20 +1,14 @@
 {% extends "base.html" %}
-{% block title %}403 Access Denied — EyeCare AI{% endblock %}
-{% block robots %}noindex, nofollow{% endblock %}
+{% block title %}Access Denied (403) — EyeCare AI{% endblock %}
 {% block content %}
-<div class="container text-center py-5">
+<div class="container py-5">
   <div class="row justify-content-center">
-    <div class="col-md-6">
-      <div class="card p-5 shadow-sm">
-        <div class="text-danger mb-3">
-          <i class="bi bi-shield-x fs-1 display-1"></i>
-        </div>
-        <h2 class="fw-bold mb-2">403 - Access Denied</h2>
-        <p class="text-muted mb-4">You do not have permission to access this page or resource.</p>
-        <div>
-          <a href="{{ url_for('main.index') }}" class="btn btn-primary me-2"><i class="bi bi-house me-1"></i> Return Home</a>
-          <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary"><i class="bi bi-box-arrow-in-right me-1"></i> Switch Account</a>
-        </div>
+    <div class="col-md-7">
+      <div class="ed-panel text-center py-5">
+        <p class="ed-eyebrow justify-content-center mb-2">HTTP 403</p>
+        <h1 class="display-5 mb-3">Access Restricted</h1>
+        <p class="text-secondary mb-4">Your current account role does not have permission to view this resource.</p>
+        <a href="{{ url_for('main.index') }}" class="btn btn-primary">Return to Overview</a>
       </div>
     </div>
   </div>

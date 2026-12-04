@@ -1,19 +1,14 @@
 {% extends "base.html" %}
-{% block title %}404 Not Found — EyeCare AI{% endblock %}
-{% block robots %}noindex, nofollow{% endblock %}
+{% block title %}Page Not Found (404) — EyeCare AI{% endblock %}
 {% block content %}
-<div class="container text-center py-5">
+<div class="container py-5">
   <div class="row justify-content-center">
-    <div class="col-md-6">
-      <div class="card p-5 shadow-sm">
-        <div class="text-warning mb-3">
-          <i class="bi bi-question-circle fs-1 display-1"></i>
-        </div>
-        <h2 class="fw-bold mb-2">404 - Page Not Found</h2>
-        <p class="text-muted mb-4">The page or resource you are looking for does not exist or has been moved.</p>
-        <div>
-          <a href="{{ url_for('main.index') }}" class="btn btn-primary"><i class="bi bi-house me-1"></i> Back to Safety</a>
-        </div>
+    <div class="col-md-7">
+      <div class="ed-panel text-center py-5">
+        <p class="ed-eyebrow justify-content-center mb-2">HTTP 404</p>
+        <h1 class="display-5 mb-3">Page Not Found</h1>
+        <p class="text-secondary mb-4">The requested page or clinical record could not be located.</p>
+        <a href="{{ url_for('main.index') }}" class="btn btn-primary">Return to Overview</a>
       </div>
     </div>
   </div>

@@ -66,7 +66,7 @@ def api_predict():
         "grade": prediction["grade"],
         "label": prediction["label"],
         "confidence": prediction["confidence"],
-        "heatmap_url": url_for("static", filename="heatmaps/" + prediction["heatmap_path"]),
+        "heatmap_url": url_for("serve_heatmap", filename=prediction["heatmap_path"]),
         "demo": prediction["demo"]
     }), 200
 

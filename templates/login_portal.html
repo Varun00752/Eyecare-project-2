@@ -2,260 +2,131 @@
 
 {% if portal_role == 'hospital' %}
   {% set page_title = 'Hospital Portal Sign In' %}
-  {% set theme_class = 'theme-hospital' %}
-  {% set badge_icon = 'bi-hospital' %}
   {% set badge_label = 'Partner Hospital Portal' %}
   {% set hero_title = 'Manage Your Eye Center & Patient Care' %}
-  {% set hero_desc = 'Update transparent treatment pricing, review incoming retinal screening referrals, and manage clinical appointments in one place.' %}
+  {% set hero_desc = 'Publish transparent sample procedure ranges, review incoming retinal referrals, and manage clinical appointments.' %}
   {% set form_action = url_for('auth.login_hospital', next=request.args.get('next', '')) %}
   {% set features = [
-    ('bi-tags', 'Transparent Pricing', 'Publish real procedure ranges across cataract, laser & anti-VEGF.'),
-    ('bi-calendar2-check', 'Appointment Queue', 'Confirm, complete, or reschedule incoming patient bookings.'),
-    ('bi-patch-check', 'Hospital directory', 'Display your clinic in the public city-wide EyeCare directory.')
+    ('01', 'Transparent Fee Schedule', 'Publish sample INR procedure ranges across cataract, laser, and anti-VEGF.'),
+    ('02', 'Appointment Queue', 'Review incoming patient consultation requests and attached retinal scans.'),
+    ('03', 'Verified Directory', 'Display your clinic in the public city-wide EyeCare hospital directory.')
   ] %}
 {% elif portal_role == 'admin' %}
   {% set page_title = 'Admin Console Sign In' %}
-  {% set theme_class = 'theme-admin' %}
-  {% set badge_icon = 'bi-shield-lock-fill' %}
   {% set badge_label = 'System Admin Console' %}
   {% set hero_title = 'Platform Governance & Clinical Oversight' %}
-  {% set hero_desc = 'Verify newly registered eye hospitals, curate the master ophthalmology procedure catalog, and monitor network health.' %}
+  {% set hero_desc = 'Verify newly registered eye hospitals, curate the master procedure catalog, and monitor network health.' %}
   {% set form_action = url_for('auth.login_admin', next=request.args.get('next', '')) %}
   {% set features = [
-    ('bi-building-check', 'Hospital Approvals', 'Review credentials and approve or reject clinic listings.'),
-    ('bi-sliders', 'Master Procedures', 'Standardize eye care procedures and clinical categories.'),
-    ('bi-activity', 'System Telemetry', 'Track platform users, screenings, and appointment metrics.')
+    ('01', 'Hospital Approvals', 'Review clinic registrations and approve or reject public listings.'),
+    ('02', 'Master Procedures', 'Maintain the standard ophthalmology procedure and category catalog.'),
+    ('03', 'System Telemetry', 'Track platform users, retinal screenings, and DR grade distribution.')
   ] %}
 {% else %}
   {% set page_title = 'Patient Portal Sign In' %}
-  {% set theme_class = 'theme-patient' %}
-  {% set badge_icon = 'bi-heart-pulse-fill' %}
   {% set badge_label = 'Patient Care Portal' %}
   {% set hero_title = 'Your Vision Health, Clear & Tracked' %}
   {% set hero_desc = 'Access your diabetic retinopathy screening history, download Grad-CAM PDF reports, compare clinic prices, and book specialists.' %}
   {% set form_action = url_for('auth.login_patient', next=request.args.get('next', '')) %}
   {% set features = [
-    ('bi-eye', 'Retinal Screening', 'Upload fundus images for 5-grade severity classification & heatmaps.'),
-    ('bi-file-earmark-medical', 'Clinical PDF Reports', 'Download structured screening summaries to share with doctors.'),
-    ('bi-geo-alt', 'Compare & Book', 'Find listed eye hospitals by city and procedure cost.')
+    ('01', 'Retinal Screening', 'Upload fundus images for 5-grade severity classification and Grad-CAM heatmaps.'),
+    ('02', 'Clinical PDF Dossiers', 'Download structured screening summaries to share with your ophthalmologist.'),
+    ('03', 'Compare & Book', 'Compare sample procedure prices by city and schedule specialist visits.')
   ] %}
 {% endif %}
 
 {% block title %}{{ page_title }} — EyeCare AI{% endblock %}
 
-{% block head %}
-<style>
-  .auth-split-wrapper {
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    background: #fff;
-    box-shadow: 0 24px 54px rgba(23, 48, 45, 0.12);
-    border: 1px solid var(--border-light);
-  }
-
-  .auth-hero-panel {
-    position: relative;
-    color: #fff;
-    overflow: hidden;
-  }
-
-  .auth-hero-panel::before {
-    content: "";
-    position: absolute;
-    width: 340px;
-    height: 340px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.08);
-    top: -120px;
-    right: -100px;
-    pointer-events: none;
-  }
-
-  .auth-hero-panel::after {
-    content: "";
-    position: absolute;
-    width: 240px;
-    height: 240px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.06);
-    bottom: -80px;
-    left: -60px;
-    pointer-events: none;
-  }
-
-  .theme-patient .auth-hero-panel {
-    background: linear-gradient(145deg, #164f49 0%, #0b6a61 62%, #2d8477 100%);
-  }
-  .theme-patient .btn-portal {
-    background: var(--primary-teal);
-    border-color: var(--primary-teal);
-    color: #fff;
-  }
-  .theme-patient .btn-portal:hover {
-    background: var(--primary-teal-hover);
-    border-color: var(--primary-teal-hover);
-    color: #fff;
-  }
-  .theme-patient .portal-accent { color: var(--primary-teal); }
-
-  .theme-hospital .auth-hero-panel {
-    background: linear-gradient(145deg, #164f49 0%, #0b6a61 62%, #2d8477 100%);
-  }
-  .theme-hospital .btn-portal {
-    background: var(--primary-teal);
-    border-color: var(--primary-teal);
-    color: #fff;
-  }
-  .theme-hospital .btn-portal:hover {
-    background: var(--primary-teal-hover);
-    border-color: var(--primary-teal-hover);
-    color: #fff;
-  }
-  .theme-hospital .portal-accent { color: var(--primary-teal); }
-
-  .theme-admin .auth-hero-panel {
-    background: linear-gradient(145deg, #173b37 0%, #124f49 62%, #287267 100%);
-  }
-  .theme-admin .btn-portal {
-    background: var(--primary-teal);
-    border-color: var(--primary-teal);
-    color: #fff;
-  }
-  .theme-admin .btn-portal:hover {
-    background: var(--primary-teal-hover);
-    border-color: var(--primary-teal-hover);
-    color: #fff;
-  }
-  .theme-admin .portal-accent { color: var(--primary-teal); }
-
-  .feature-pill-item {
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 12px;
-    padding: 0.75rem 1rem;
-    backdrop-filter: blur(6px);
-  }
-
-  .switcher-pill {
-    font-size: 0.8rem;
-    padding: 0.5rem 0.9rem;
-    border-radius: 999px;
-    border: 1px solid var(--border-medium);
-    color: var(--text-primary);
-    text-decoration: none;
-    transition: all 0.2s ease;
-    background: #f5f7f4;
-  }
-  .switcher-pill:hover {
-    background: var(--primary-teal-subtle);
-    color: var(--text-primary);
-  }
-  .switcher-pill.active {
-    background: var(--primary-teal-dark);
-    color: #fff;
-    border-color: var(--primary-teal-dark);
-  }
-</style>
-{% endblock %}
-
 {% block content %}
-<div class="container py-3">
+<div class="container">
   <div class="row justify-content-center">
     <div class="col-xl-10">
-      <div class="auth-split-wrapper {{ theme_class }}">
-        <div class="row g-0">
-          <!-- Left Visual Showcase Panel -->
-          <div class="col-lg-6 auth-hero-panel p-4 p-md-5 d-flex flex-column justify-content-between">
-            <div class="position-relative" style="z-index: 2;">
-              <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-4" style="background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.25);">
-                <i class="bi {{ badge_icon }}"></i>
-                <span class="small fw-semibold">{{ badge_label }}</span>
-              </div>
+      <div class="row g-0 border bg-white">
+        <!-- Left Editorial Panel -->
+        <div class="col-lg-6 p-4 p-md-5 d-flex flex-column justify-content-between" style="background: var(--forest-dark); color: var(--ivory);">
+          <div>
+            <div class="ed-eyebrow ed-eyebrow--light mb-3">{{ badge_label }}</div>
+            <h1 class="display-6 text-white ed-serif mb-3">{{ hero_title }}</h1>
+            <p class="small mb-4 ed-theatre-muted">{{ hero_desc }}</p>
 
-              <h2 class="fw-bold text-white mb-3" style="font-size: 1.85rem;">{{ hero_title }}</h2>
-              <p class="mb-4" style="color: rgba(255, 255, 255, 0.92);">{{ hero_desc }}</p>
-
-              <div class="d-flex flex-column gap-3">
-                {% for icon, title, desc in features %}
-                <div class="feature-pill-item d-flex align-items-start gap-3">
-                  <div class="rounded-2 p-2 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px; flex-shrink: 0; background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.25);">
-                    <i class="bi {{ icon }} text-white"></i>
-                  </div>
+            <div class="d-flex flex-column gap-3 mt-4">
+              {% for num, title, desc in features %}
+                <div class="p-3 border d-flex align-items-start gap-3" style="border-color: rgba(246, 244, 239, 0.16) !important; background: rgba(255, 255, 255, 0.03);">
+                  <span class="ed-serif fw-semibold text-champagne" style="font-size: 1.25rem; line-height: 1.1;">{{ num }}</span>
                   <div>
-                    <div class="fw-semibold text-white small">{{ title }}</div>
-                    <div style="font-size: 0.78rem; color: rgba(255, 255, 255, 0.92);">{{ desc }}</div>
+                    <div class="fw-semibold text-white small mb-1">{{ title }}</div>
+                    <div class="small ed-theatre-muted">{{ desc }}</div>
                   </div>
                 </div>
-                {% endfor %}
-              </div>
-            </div>
-
-            <div class="mt-4 pt-3 border-top border-white border-opacity-10 position-relative" style="z-index: 2;">
-              <a href="{{ url_for('auth.login') }}" class="text-decoration-none small" style="color: rgba(255, 255, 255, 0.92);">
-                <i class="bi bi-grid me-1"></i> View all portals
-              </a>
+              {% endfor %}
             </div>
           </div>
+          <div class="pt-3 border-top" style="border-color: rgba(246, 244, 239, 0.16) !important;">
+            <a href="{{ url_for('auth.login') }}" class="text-decoration-none small" style="color: var(--champagne);">
+              <i class="bi bi-grid me-1"></i> View all portals
+            </a>
+          </div>
+        </div>
 
-          <!-- Right Sign-In Form Panel -->
-          <div class="col-lg-6 p-4 p-md-5 bg-white d-flex flex-column justify-content-center">
-            <div class="mb-4">
-              <div class="d-flex align-items-center justify-content-between mb-2">
-                <h3 class="fw-bold mb-0">{{ page_title }}</h3>
-                <i class="bi {{ badge_icon }} fs-3 portal-accent"></i>
-              </div>
-              <p class="text-muted small mb-0">Enter your credentials to continue to your dashboard.</p>
+        <!-- Right Sign-In Form -->
+        <div class="col-lg-6 p-4 p-md-5 d-flex flex-column justify-content-center">
+          <div class="mb-4">
+            <h2 class="h3 ed-serif mb-1">{{ page_title }}</h2>
+            <p class="text-muted small mb-0">Enter your credentials to continue.</p>
+          </div>
+
+          <form method="POST" action="{{ form_action }}" id="portalLoginForm">
+            <div class="mb-3">
+              <label for="email" class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">Email Address</label>
+              <input type="email" class="form-control" id="email" name="email" placeholder="name@example.com" required autofocus>
             </div>
 
-            <form method="POST" action="{{ form_action }}" id="portalLoginForm">
-              <div class="mb-3">
-                <label for="email" class="form-label fw-semibold small text-uppercase text-muted">Email Address</label>
-                <div class="input-group">
-                  <span class="input-group-text bg-light"><i class="bi bi-envelope text-muted"></i></span>
-                  <input type="email" class="form-control" id="email" name="email" placeholder="name@example.com" required autofocus>
+            <div class="mb-4">
+              <label for="password" class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">Password</label>
+              <div class="input-group">
+                <input type="password" class="form-control" id="password" name="password" placeholder="Enter your password" required>
+                <button class="btn btn-outline-secondary" type="button" id="togglePasswordBtn" title="Show/Hide Password">
+                  <i class="bi bi-eye" id="togglePasswordIcon"></i>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2 mb-3">
+              Sign In to {{ portal_role|title }} Portal
+            </button>
+          </form>
+
+          {% if demo_email %}
+            <div class="p-3 border mb-3" style="background: var(--ivory); border-color: var(--soft-grey) !important;">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="small">
+                  <div class="ed-field-label mb-1">Demo {{ portal_role|title }} Account</div>
+                  <div class="text-dark">Email: <strong>{{ demo_email }}</strong></div>
+                  <div class="text-dark">Password: <code>{{ demo_password }}</code></div>
                 </div>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="autofillDemoBtn">
+                  Autofill Demo
+                </button>
               </div>
+            </div>
+          {% endif %}
 
-              <div class="mb-3">
-                <label for="password" class="form-label fw-semibold small text-uppercase text-muted">Password</label>
-                <div class="input-group">
-                  <span class="input-group-text bg-light"><i class="bi bi-lock text-muted"></i></span>
-                  <input type="password" class="form-control" id="password" name="password" placeholder="Enter your password" required>
-                  <button class="btn btn-outline-secondary" type="button" id="togglePasswordBtn" title="Show/Hide Password">
-                    <i class="bi bi-eye" id="togglePasswordIcon"></i>
-                  </button>
-                </div>
-              </div>
+          {% if portal_role == 'patient' %}
+            <div class="text-center small text-muted mb-3">
+              New to EyeCare? <a href="{{ url_for('auth.register_patient') }}" class="fw-semibold text-decoration-none text-forest">Create Patient Account</a>
+            </div>
+          {% elif portal_role == 'hospital' %}
+            <div class="text-center small text-muted mb-3">
+              Want to join our network? <a href="{{ url_for('auth.register_hospital') }}" class="fw-semibold text-decoration-none text-forest">Register Your Hospital</a>
+            </div>
+          {% endif %}
 
-              <button type="submit" class="btn btn-portal w-100 py-2 fw-semibold shadow-sm mb-3">
-                Sign In to {{ portal_role|title }} Portal <i class="bi bi-arrow-right ms-1"></i>
-              </button>
-            </form>
-
-            {% if portal_role == 'patient' %}
-              <div class="text-center small text-muted mb-3">
-                New to EyeCare? <a href="{{ url_for('auth.register_patient') }}" class="fw-semibold text-decoration-none portal-accent">Create Patient Account</a>
-              </div>
-            {% elif portal_role == 'hospital' %}
-              <div class="text-center small text-muted mb-3">
-                Want to join our network? <a href="{{ url_for('auth.register_hospital') }}" class="fw-semibold text-decoration-none portal-accent">Register Your Hospital</a>
-              </div>
-            {% endif %}
-
-            <!-- Quick Portal Switcher -->
-            <div class="pt-3 border-top">
-              <div class="small text-muted text-center mb-2">Switch Sign-In Portal:</div>
-              <div class="d-flex flex-wrap justify-content-center gap-2">
-                <a href="{{ url_for('auth.login_patient') }}" class="switcher-pill {% if portal_role == 'patient' %}active{% endif %}">
-                  <i class="bi bi-heart-pulse me-1"></i>Patient
-                </a>
-                <a href="{{ url_for('auth.login_hospital') }}" class="switcher-pill {% if portal_role == 'hospital' %}active{% endif %}">
-                  <i class="bi bi-hospital me-1"></i>Hospital
-                </a>
-                <a href="{{ url_for('auth.login_admin') }}" class="switcher-pill {% if portal_role == 'admin' %}active{% endif %}">
-                  <i class="bi bi-shield-lock me-1"></i>Admin
-                </a>
-              </div>
+          <div class="pt-3 border-top">
+            <div class="small text-muted text-center mb-2">Switch Portal</div>
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+              <a href="{{ url_for('auth.login_patient') }}" class="btn btn-sm {% if portal_role == 'patient' %}btn-primary{% else %}btn-outline-primary{% endif %}">Patient</a>
+              <a href="{{ url_for('auth.login_hospital') }}" class="btn btn-sm {% if portal_role == 'hospital' %}btn-primary{% else %}btn-outline-primary{% endif %}">Hospital</a>
+              <a href="{{ url_for('auth.login_admin') }}" class="btn btn-sm {% if portal_role == 'admin' %}btn-primary{% else %}btn-outline-primary{% endif %}">Admin</a>
             </div>
           </div>
         </div>
@@ -278,5 +149,20 @@
       icon.classList.add('bi-eye');
     }
   });
+
+  const autofillBtn = document.getElementById('autofillDemoBtn');
+  if (autofillBtn) {
+    autofillBtn.addEventListener('click', function () {
+      const emailInput = document.getElementById('email');
+      const pwdInput = document.getElementById('password');
+      emailInput.value = {{ demo_email|tojson }};
+      const demoPwd = {{ demo_password|tojson }};
+      if (demoPwd) {
+        pwdInput.value = demoPwd;
+      } else {
+        pwdInput.focus();
+      }
+    });
+  }
 </script>
 {% endblock %}

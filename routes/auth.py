@@ -183,6 +183,15 @@ def _handle_portal_login(portal_role):
     if current_user.is_authenticated:
         return _redirect_for_role(current_user.role)
 
+    demo_map = {
+        "patient": ("patient@eyecare.com", "SEED_PATIENT_PASSWORD", "patient123"),
+        "hospital": ("hospital1@eyecare.com", "SEED_HOSPITAL_PASSWORD", "hospital123"),
+        "admin": ("admin@eyecare.com", "SEED_ADMIN_PASSWORD", "admin123"),
+    }
+    demo_email, demo_env_var, demo_default_pwd = demo_map.get(portal_role, ("", "", ""))
+    import os
+    demo_password = os.environ.get(demo_env_var) or demo_default_pwd
+
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
@@ -205,7 +214,13 @@ def _handle_portal_login(portal_role):
         else:
             flash("Invalid email or password. Please try again.", "danger")
 
-    return render_template("login_portal.html", portal_role=portal_role)
+    return render_template(
+        "login_portal.html",
+        portal_role=portal_role,
+        demo_email=demo_email,
+        demo_password=demo_password,
+        demo_env_var=demo_env_var,
+    )
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])
