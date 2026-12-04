@@ -1370,9 +1370,26 @@ h3, h4, h5, h6 {
     grid-template-columns: 1fr;
   }
 
-  .ed-grades__sticky,
+  .ed-intro__body {
+    order: -1;
+  }
+
   .ed-theatre__sticky {
     position: static;
+  }
+
+  .ed-grades__sticky {
+    position: sticky;
+    top: 4.25rem;
+    z-index: 20;
+    background: var(--ivory);
+    padding: 0.75rem 0 0.5rem;
+    border-bottom: 1px solid var(--soft-grey);
+  }
+
+  .ed-grades__visual-frame {
+    max-width: 200px;
+    margin: 0 auto 0.5rem;
   }
 
   .ed-hospital-row {
@@ -1443,8 +1460,16 @@ h3, h4, h5, h6 {
   }
 
   .eyecare-fab {
-    right: 1rem;
-    bottom: 1rem;
+    right: 0.85rem;
+    bottom: 0.85rem;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .eyecare-fab-badge {
+    display: none;
   }
 }
 
