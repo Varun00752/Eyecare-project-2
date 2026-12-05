@@ -558,16 +558,20 @@
       });
     }
 
-    // 4. DR Grades Scroll-Triggered Active Stage
-    gradeItems.forEach((item) => {
+    // 4. DR Grades Scroll-Triggered Active Stage (completes before sticky viewer releases)
+    const gradeTimelineList = document.getElementById("gradeTimelineList");
+    if (gradeTimelineList) {
       ScrollTrigger.create({
-        trigger: item,
+        trigger: gradeTimelineList,
         start: "top 60%",
-        end: "bottom 40%",
-        onEnter: () => activateGrade(item.dataset.grade),
-        onEnterBack: () => activateGrade(item.dataset.grade)
+        end: "bottom 75%",
+        scrub: true,
+        onUpdate: (self) => {
+          const idx = Math.min(gradeItems.length - 1, Math.floor(self.progress * gradeItems.length));
+          activateGrade(idx);
+        }
       });
-    });
+    }
 
     // 5. Methodology Sequential Card Reveal Scrubbed to Scroll
     const track = document.getElementById("methodologyTrack");
