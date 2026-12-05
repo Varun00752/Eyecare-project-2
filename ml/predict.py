@@ -16,50 +16,89 @@ GRADE_ADVICE = {
 
 _MODEL = None
 _MODEL_LOADED = False
+_MODEL_PATH = None
 _FAST_PREDICTOR = None
 _FAST_PREDICTOR_KEY = None
 
 
-def load_model_once():
+def _resolve_model_spec(model):
+    """Inspect any loaded Keras model for input size, final Conv2D layer, and built-in rescaling."""
+    in_shape = getattr(model, "input_shape", None)
+    if isinstance(in_shape, list):
+        in_shape = in_shape[0]
+    img_size = 380
+    if in_shape and len(in_shape) >= 3 and isinstance(in_shape[1], int) and in_shape[1] >= 64:
+        img_size = int(in_shape[1])
+
+    # Check if model or nested backbone already contains a Rescaling/Normalization layer (expects 0..255)
+    has_rescaling = False
+    last_conv = None
+    for layer in model.layers:
+        cls_name = layer.__class__.__name__.lower()
+        if "rescaling" in cls_name:
+            has_rescaling = True
+        if hasattr(layer, "layers"):
+            for sub in layer.layers:
+                scls = sub.__class__.__name__.lower()
+                if "rescaling" in scls:
+                    has_rescaling = True
+                if ("conv2d" in scls and "depthwise" not in scls) or sub.name == "top_conv":
+                    last_conv = sub.name
+        elif ("conv2d" in cls_name and "depthwise" not in cls_name) or layer.name == "top_conv":
+            last_conv = layer.name
+
+    return {
+        "img_size": img_size,
+        "last_conv": last_conv or "top_conv",
+        "expects_0_255": has_rescaling,
+    }
+
+
+def load_model_once(model_path=None):
     """
-    Lazy-load the EfficientNet model (ml/dr_model.keras).
-    If missing or load fails, gracefully fall back to demo mode.
+    Lazy-load a Keras DR model (defaults to ml/dr_model.keras).
+    Reloads automatically if `model_path` changes so multiple models can be benchmarked cleanly.
     """
-    global _MODEL, _MODEL_LOADED, _FAST_PREDICTOR, _FAST_PREDICTOR_KEY
-    if _MODEL_LOADED:
+    global _MODEL, _MODEL_LOADED, _MODEL_PATH, _FAST_PREDICTOR, _FAST_PREDICTOR_KEY
+    target_path = os.path.abspath(model_path) if model_path else os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "dr_model.keras")
+    )
+    if _MODEL_LOADED and _MODEL_PATH == target_path:
         return _MODEL
 
     _FAST_PREDICTOR = None
     _FAST_PREDICTOR_KEY = None
+    _MODEL_PATH = target_path
 
-    model_path = os.path.join(os.path.dirname(__file__), "dr_model.keras")
-    if os.path.exists(model_path):
+    if os.path.exists(target_path):
         try:
             import tensorflow as tf
-            _MODEL = tf.keras.models.load_model(model_path, compile=False)
-            print(f"[ML Module] Successfully loaded real model from {model_path}")
+            _MODEL = tf.keras.models.load_model(target_path, compile=False)
+            print(f"[ML Module] Successfully loaded real model from {target_path}")
         except Exception as e:
             print(f"[ML Module] Warning: Failed to load model file ({e}). Falling back to DEMO MODE.")
             _MODEL = None
     else:
-        print("[ML Module] dr_model.keras not found. Running in DEMO MODE.")
+        print(f"[ML Module] {os.path.basename(target_path)} not found. Running in DEMO MODE.")
         _MODEL = None
 
     _MODEL_LOADED = True
     return _MODEL
 
 
-def warmup_model():
-    """Pre-load dr_model.keras and compile the single-pass Grad-CAM graph for fast localhost scans."""
-    model = load_model_once()
+def warmup_model(model_path=None):
+    """Pre-load the model and compile its single-pass Grad-CAM graph for fast localhost scans."""
+    model = load_model_once(model_path=model_path)
     if model is None:
         return False
     try:
         import tensorflow as tf
-        dummy = tf.zeros((1, 380, 380, 3), dtype=tf.float32)
-        runner = _get_fast_predictor(model, last_conv="top_conv")
+        spec = _resolve_model_spec(model)
+        dummy = tf.zeros((1, spec["img_size"], spec["img_size"], 3), dtype=tf.float32)
+        runner = _get_fast_predictor(model, last_conv=spec["last_conv"])
         _ = runner(dummy)
-        print("[ML Module] Warmed up EfficientNet-B3 + top_conv Grad-CAM graph.")
+        print(f"[ML Module] Warmed up {os.path.basename(_MODEL_PATH or 'model')} "
+              f"({spec['img_size']}x{spec['img_size']}, grad_cam={spec['last_conv']}).")
         return True
     except Exception as e:
         print(f"[ML Module] Warmup skipped ({e}).")
@@ -385,8 +424,12 @@ def _get_fast_predictor(model, last_conv="top_conv"):
                     except TypeError:
                         x = head_layer(x)
                 predictions = x
-                pred_class = tf.argmax(predictions[0])
-                loss = predictions[:, pred_class]
+                if predictions.shape[-1] == 1:
+                    pred_class = tf.cast(tf.clip_by_value(tf.round(predictions[0, 0]), 0.0, 4.0), tf.int64)
+                    loss = predictions[:, 0]
+                else:
+                    pred_class = tf.argmax(predictions[0])
+                    loss = predictions[:, pred_class]
             grads = tape.gradient(loss, conv_outputs)
             pooled_grads = tf.reduce_mean(grads, axis=(0, 1, 2))
             heatmap = tf.squeeze(conv_outputs[0] @ pooled_grads[..., tf.newaxis])
@@ -403,8 +446,12 @@ def _get_fast_predictor(model, last_conv="top_conv"):
             with tf.GradientTape() as tape:
                 conv_outputs, predictions = grad_model(img_batch, training=False)
                 tape.watch(conv_outputs)
-                pred_class = tf.argmax(predictions[0])
-                loss = predictions[:, pred_class]
+                if predictions.shape[-1] == 1:
+                    pred_class = tf.cast(tf.clip_by_value(tf.round(predictions[0, 0]), 0.0, 4.0), tf.int64)
+                    loss = predictions[:, 0]
+                else:
+                    pred_class = tf.argmax(predictions[0])
+                    loss = predictions[:, pred_class]
             grads = tape.gradient(loss, conv_outputs)
             pooled_grads = tf.reduce_mean(grads, axis=(0, 1, 2))
             heatmap = tf.squeeze(conv_outputs[0] @ pooled_grads[..., tf.newaxis])
@@ -436,28 +483,23 @@ def grad_cam(model, preprocessed_img, last_conv="top_conv"):
         return generate_demo_gradcam(preprocessed_img.shape), 0
 
 
-def predict_dr(image_path, output_dir=None):
+def _regression_to_probs(score):
+    """Convert a continuous regression score (0..4) into smooth normalized class probabilities."""
+    dists = np.array([(float(score) - g) ** 2 for g in range(5)], dtype=np.float32)
+    weights = np.exp(-2.0 * dists)
+    return (weights / np.sum(weights)).tolist()
+
+
+def predict_dr(image_path, output_dir=None, model_path=None):
     """
     Run Diabetic Retinopathy prediction on the image at `image_path`.
-    Uses real EfficientNet-B3 model with single-pass top_conv Grad-CAM when dr_model.keras is present,
-    or falls back to deterministic demo mode if absent.
-
-    Returns dict:
-      {
-        "grade": int (0-4),
-        "label": str,
-        "confidence": float (0-1),
-        "probs": list[float] (sum=1.0),
-        "heatmap_path": str (relative filename),
-        "demo": bool,
-        "warning": str or None,
-        "advice": str,
-        "metrics": dict
-      }
+    Auto-detects input size, last Conv2D Grad-CAM layer, and classification vs regression output
+    when a custom `model_path` (or replacement ml/dr_model.keras) is supplied.
     """
     t0 = time.perf_counter()
-    preprocessed_img, natural_img, warning, quality_info = _prepare_inputs(image_path)
-    model = load_model_once()
+    model = load_model_once(model_path=model_path)
+    spec = _resolve_model_spec(model) if model is not None else {"img_size": 380, "last_conv": "top_conv", "expects_0_255": True}
+    preprocessed_img, natural_img, warning, quality_info = _prepare_inputs(image_path, img_size=spec["img_size"])
 
     is_demo = False
     grade = 0
@@ -468,15 +510,21 @@ def predict_dr(image_path, output_dir=None):
     if model is not None:
         try:
             import tensorflow as tf
-            # The model's normalization layer expects RGB pixels in the 0-255 range.
             img_rgb = cv2.cvtColor(preprocessed_img, cv2.COLOR_BGR2RGB)
+            if not spec["expects_0_255"]:
+                img_rgb = img_rgb / 255.0
             img_input = tf.constant(np.expand_dims(img_rgb, axis=0), dtype=tf.float32)
-            runner = _get_fast_predictor(model, last_conv="top_conv")
+            runner = _get_fast_predictor(model, last_conv=spec["last_conv"])
             preds_t, cam_t, grade_t = runner(img_input)
             preds = preds_t.numpy()
-            grade = int(grade_t.numpy())
-            confidence = float(preds[grade])
-            probs = [float(p) for p in preds]
+            if len(preds) == 1:
+                grade = int(grade_t.numpy())
+                probs = _regression_to_probs(preds[0])
+                confidence = float(probs[grade])
+            else:
+                grade = int(grade_t.numpy())
+                probs = [float(p) for p in preds]
+                confidence = float(preds[grade])
             cam = cam_t.numpy()
             is_demo = False
         except Exception as e:
