@@ -602,7 +602,6 @@
 
       stageCards.forEach((card, idx) => {
         card.addEventListener("click", () => moveLiquidToStage(idx, false));
-        card.addEventListener("mouseenter", () => moveLiquidToStage(idx, false));
       });
 
       gsap.to(progressFill, {
@@ -610,9 +609,10 @@
         ease: "none",
         scrollTrigger: {
           trigger: track,
-          start: "top 58%",
-          end: "bottom 42%",
+          start: "top 40%",
+          end: "bottom 55%",
           scrub: 0.35,
+          invalidateOnRefresh: true,
           onUpdate: (self) => {
             const activeStage = Math.min(stageCards.length - 1, Math.floor(self.progress * stageCards.length));
             if (activeStage !== currentStageIdx) {
@@ -621,6 +621,11 @@
           }
         }
       });
+
+      window.addEventListener("load", () => {
+        ScrollTrigger.refresh();
+        moveLiquidToStage(currentStageIdx, true);
+      }, { once: true });
     }
   })();
 </script>

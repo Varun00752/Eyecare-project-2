@@ -986,10 +986,9 @@ h3, h4, h5, h6 {
   left: 0;
   z-index: 1;
   pointer-events: none;
-  border-radius: var(--radius-sm);
-  background: linear-gradient(135deg, rgba(49, 90, 73, 0.95) 0%, rgba(28, 56, 44, 0.92) 55%, rgba(49, 90, 73, 0.96) 100%);
-  border: 1px solid rgba(197, 167, 125, 0.75);
-  box-shadow: 0 18px 42px rgba(34, 64, 52, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  background: var(--forest);
+  border: 1px solid var(--forest);
+  box-shadow: var(--shadow-elevated);
   opacity: 0;
   will-change: transform, width, height;
 }
