@@ -455,7 +455,11 @@
         }
       });
       gradeImgs.forEach((img) => {
-        img.classList.toggle("is-active", img.dataset.gradeImg === String(gradeIndex));
+        const isMatch = img.dataset.gradeImg === String(gradeIndex);
+        img.classList.toggle("is-active", isMatch);
+        if (isMatch && typeof gsap !== "undefined" && !(window.EyeCareMotion && window.EyeCareMotion.reducedMotion)) {
+          gsap.fromTo(img, { scale: 1.05 }, { scale: 1, duration: 0.55, ease: "power2.out", overwrite: "auto" });
+        }
       });
     }
 
@@ -468,7 +472,7 @@
       return;
     }
 
-    // 1. Hero Staggered Entrance (lightweight GPU transform only)
+    // 1. Hero Staggered Entrance & Subtle Scroll Depth (GPU transform only)
     gsap.from(".ed-hero-stagger", {
       y: 22,
       opacity: 0,
@@ -476,6 +480,24 @@
       stagger: 0.08,
       ease: "power2.out",
       clearProps: "transform"
+    });
+
+    gsap.fromTo(
+      "#heroParallaxImg",
+      { scale: 1.08, opacity: 0.85 },
+      { scale: 1, opacity: 1, duration: 0.9, ease: "power2.out" }
+    );
+
+    gsap.to("#heroParallaxImg", {
+      yPercent: -6,
+      scale: 1.05,
+      ease: "none",
+      scrollTrigger: {
+        trigger: ".ed-hero",
+        start: "top top",
+        end: "bottom top",
+        scrub: true
+      }
     });
 
     // 3. Sticky AI Screening Theatre (single ScrollTrigger so steps progress strictly 0 -> 1 -> 2 -> 3)

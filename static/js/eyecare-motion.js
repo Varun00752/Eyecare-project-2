@@ -107,6 +107,42 @@
         }
       );
     });
+
+    const clipFrames = document.querySelectorAll(".ed-clip-reveal");
+    clipFrames.forEach(function (frame) {
+      const innerImg = frame.querySelector("img");
+      window.gsap.fromTo(
+        frame,
+        { y: 24, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.75,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: frame,
+            start: "top 86%",
+            toggleActions: "play none none reverse",
+          },
+        }
+      );
+      if (innerImg) {
+        window.gsap.fromTo(
+          innerImg,
+          { scale: 1.08 },
+          {
+            scale: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: frame,
+              start: "top 90%",
+              end: "bottom 35%",
+              scrub: true,
+            },
+          }
+        );
+      }
+    });
   }
 
   function initNavbarScrollState() {
