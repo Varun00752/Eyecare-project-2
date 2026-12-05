@@ -99,11 +99,10 @@
           duration: 0.65,
           delay: delay,
           ease: "power2.out",
-          clearProps: "transform",
           scrollTrigger: {
             trigger: el,
-            start: "top 90%",
-            once: true,
+            start: "top 88%",
+            toggleActions: "play none none reverse",
           },
         }
       );
