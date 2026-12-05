@@ -5,7 +5,7 @@ from flask import Blueprint, render_template, redirect, url_for, flash, request,
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
 from routes.auth import role_required
-from models import db, User, Patient, Hospital, Procedure, HospitalProcedure, Scan, Appointment
+from models import db, User, Patient, Hospital, Procedure, HospitalProcedure, Scan, ScanMedia, Appointment
 from ml.predict import predict_dr, GRADE_ADVICE
 
 patient_bp = Blueprint("patient", __name__, url_prefix="/patient")
@@ -90,6 +90,17 @@ def scan_new():
             is_demo=prediction.get("demo", False)
         )
         db.session.add(scan)
+
+        # Persist binary media in DB so serverless instances without shared /tmp can serve images & PDFs
+        mime = "image/png" if ext == "png" else "image/jpeg"
+        if os.path.exists(save_path):
+            with open(save_path, "rb") as f:
+                db.session.add(ScanMedia(filename=unique_filename, mimetype=mime, data=f.read()))
+        heatmap_full = os.path.join(current_app.config["HEATMAP_FOLDER"], prediction["heatmap_path"])
+        if prediction.get("heatmap_path") and os.path.exists(heatmap_full):
+            with open(heatmap_full, "rb") as f:
+                db.session.add(ScanMedia(filename=prediction["heatmap_path"], mimetype="image/png", data=f.read()))
+
         db.session.commit()
 
         if prediction.get("warning"):

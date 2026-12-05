@@ -140,15 +140,25 @@ def generate_scan_pdf(scan):
 
     img_elements = []
     
-    # Check original image exists
+    # Check original image exists (disk first, then ScanMedia DB fallback)
     orig_img_flowable = Paragraph("Original image missing", normal_style)
     if os.path.exists(upload_full_path):
         orig_img_flowable = RLImage(upload_full_path, width=220, height=180)
+    else:
+        from models import ScanMedia
+        orig_media = ScanMedia.query.filter_by(filename=scan.image_path).first()
+        if orig_media:
+            orig_img_flowable = RLImage(io.BytesIO(orig_media.data), width=220, height=180)
 
-    # Check heatmap image exists
+    # Check heatmap image exists (disk first, then ScanMedia DB fallback)
     heat_img_flowable = Paragraph("Heatmap missing", normal_style)
     if heatmap_full_path and os.path.exists(heatmap_full_path):
         heat_img_flowable = RLImage(heatmap_full_path, width=220, height=180)
+    elif scan.heatmap_path:
+        from models import ScanMedia
+        heat_media = ScanMedia.query.filter_by(filename=scan.heatmap_path).first()
+        if heat_media:
+            heat_img_flowable = RLImage(io.BytesIO(heat_media.data), width=220, height=180)
 
     image_table_data = [
         [

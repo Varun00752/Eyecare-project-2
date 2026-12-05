@@ -103,6 +103,16 @@ class Scan(db.Model):
     appointments = db.relationship("Appointment", backref="scan", lazy=True)
 
 
+class ScanMedia(db.Model):
+    __tablename__ = "scan_media"
+
+    id = db.Column(db.Integer, primary_key=True)
+    filename = db.Column(db.String(255), unique=True, nullable=False, index=True)
+    mimetype = db.Column(db.String(64), nullable=False, default="image/png")
+    data = db.Column(db.LargeBinary, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
 class Appointment(db.Model):
     __tablename__ = "appointments"
 

@@ -43,14 +43,33 @@ def create_app(config_class=Config):
     app.register_blueprint(api_bp)
 
     # Custom media routes to serve runtime uploads / heatmaps / reports
-    # (Uses /media/... so Flask's built-in /static/ handler does not intercept /tmp files on Vercel)
+    # (Uses /media/... so Flask's built-in /static/ handler does not intercept /tmp files on Vercel,
+    #  and falls back to ScanMedia DB storage when /tmp is ephemeral across serverless instances)
     @app.route("/media/uploads/<path:filename>")
     def serve_upload(filename):
-        return send_from_directory(app.config["UPLOAD_FOLDER"], filename)
+        full_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
+        if os.path.exists(full_path):
+            return send_from_directory(app.config["UPLOAD_FOLDER"], filename)
+        import io
+        from flask import send_file, abort
+        from models import ScanMedia
+        media = ScanMedia.query.filter_by(filename=filename).first()
+        if media:
+            return send_file(io.BytesIO(media.data), mimetype=media.mimetype)
+        abort(404)
 
     @app.route("/media/heatmaps/<path:filename>")
     def serve_heatmap(filename):
-        return send_from_directory(app.config["HEATMAP_FOLDER"], filename)
+        full_path = os.path.join(app.config["HEATMAP_FOLDER"], filename)
+        if os.path.exists(full_path):
+            return send_from_directory(app.config["HEATMAP_FOLDER"], filename)
+        import io
+        from flask import send_file, abort
+        from models import ScanMedia
+        media = ScanMedia.query.filter_by(filename=filename).first()
+        if media:
+            return send_file(io.BytesIO(media.data), mimetype=media.mimetype)
+        abort(404)
 
     @app.route("/media/reports/<path:filename>")
     def serve_report(filename):
