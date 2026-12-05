@@ -545,8 +545,8 @@ h3, h4, h5, h6 {
 
 .ed-hero__grid {
   display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  gap: clamp(2.5rem, 5vw, 5rem);
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: clamp(1.75rem, 3vw, 2.75rem);
   align-items: center;
 }
 
@@ -663,8 +663,8 @@ h3, h4, h5, h6 {
 
 .ed-intro__grid {
   display: grid;
-  grid-template-columns: 0.92fr 1.08fr;
-  gap: clamp(2.5rem, 6vw, 6rem);
+  grid-template-columns: 0.95fr 1.05fr;
+  gap: clamp(2rem, 3.5vw, 3.25rem);
   align-items: center;
 }
 
@@ -726,7 +726,7 @@ h3, h4, h5, h6 {
 .ed-theatre__grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: clamp(2.5rem, 5vw, 5rem);
+  gap: clamp(1.75rem, 3vw, 3rem);
   align-items: start;
 }
 
@@ -745,8 +745,8 @@ h3, h4, h5, h6 {
 .ed-theatre__steps {
   display: flex;
   flex-direction: column;
-  gap: 1.75rem;
-  margin-top: 2.25rem;
+  gap: 1.25rem;
+  margin-top: 2rem;
 }
 
 .ed-theatre__step {
@@ -860,7 +860,7 @@ h3, h4, h5, h6 {
 .ed-grades__grid {
   display: grid;
   grid-template-columns: 0.95fr 1.05fr;
-  gap: clamp(2.5rem, 5vw, 5rem);
+  gap: clamp(1.75rem, 3vw, 3rem);
   align-items: start;
 }
 
