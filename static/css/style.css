@@ -980,43 +980,20 @@ h3, h4, h5, h6 {
   gap: 1.5rem;
 }
 
-.ed-methodology__liquid {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: var(--forest);
-  border: 1px solid var(--forest);
-  box-shadow: var(--shadow-elevated);
-  opacity: 0;
-  will-change: transform, width, height;
-}
-
 .ed-stage-card {
-  position: relative;
-  z-index: 2;
-  background: rgba(246, 244, 239, 0.85);
+  background: var(--ivory);
   border: 1px solid var(--soft-grey);
   padding: 2rem 1.75rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   min-height: 250px;
-  cursor: pointer;
-  transition: background-color 0.4s ease, border-color 0.4s ease, color 0.35s ease;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
-.ed-stage-card.is-active {
-  background: transparent;
-  border-color: transparent;
-  color: var(--ivory);
-}
-
-.ed-stage-card.is-active h3,
-.ed-stage-card.is-active p {
-  color: var(--ivory) !important;
-  transition: color 0.35s ease;
+.ed-stage-card:hover {
+  border-color: var(--forest);
+  box-shadow: var(--shadow-subtle);
 }
 
 .ed-stage-card__num {

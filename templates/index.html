@@ -295,8 +295,7 @@
       </div>
 
       <div class="ed-methodology__track" id="methodologyTrack">
-        <div class="ed-methodology__liquid" id="methodologyLiquid" aria-hidden="true"></div>
-        <article class="ed-stage-card is-active">
+        <article class="ed-stage-card">
           <div class="ed-stage-card__num">01</div>
           <div>
             <h3>Secure Intake</h3>
@@ -548,92 +547,38 @@
       });
     });
 
-    // 5. Methodology Staggered Card Reveal + Flowing Liquid-Glass Highlight
+    // 5. Methodology Sequential Card Reveal Scrubbed to Scroll
     const track = document.getElementById("methodologyTrack");
-    const liquid = document.getElementById("methodologyLiquid");
     const stageCards = Array.from(document.querySelectorAll("#methodologyTrack .ed-stage-card"));
     const progressFill = document.getElementById("methodologyProgress");
 
-    let currentStageIdx = 0;
-    function setLiquidFrame(pos) {
-      if (!track || !liquid || stageCards.length === 0) return;
-      const clamped = Math.max(0, Math.min(stageCards.length - 1, pos));
-      const i0 = Math.floor(clamped);
-      const i1 = Math.min(stageCards.length - 1, i0 + 1);
-      const frac = clamped - i0;
-      const c0 = stageCards[i0];
-      const c1 = stageCards[i1];
+    if (track && progressFill && stageCards.length) {
+      gsap.set(stageCards, { opacity: 0, y: 28 });
 
-      const x = c0.offsetLeft + (c1.offsetLeft - c0.offsetLeft) * frac;
-      const y = c0.offsetTop + (c1.offsetTop - c0.offsetTop) * frac;
-      const width = c0.offsetWidth + (c1.offsetWidth - c0.offsetWidth) * frac;
-      const height = c0.offsetHeight + (c1.offsetHeight - c0.offsetHeight) * frac;
-
-      gsap.set(liquid, { x, y, width, height, opacity: 1 });
-
-      const activeIdx = Math.round(clamped);
-      if (activeIdx !== currentStageIdx) {
-        currentStageIdx = activeIdx;
-        stageCards.forEach((c, i) => c.classList.toggle("is-active", i === activeIdx));
-      }
-    }
-
-    function moveLiquidToStage(idx, immediate) {
-      if (immediate) {
-        setLiquidFrame(idx);
-        return;
-      }
-      const proxy = { pos: currentStageIdx };
-      gsap.to(proxy, {
-        pos: idx,
-        duration: 0.45,
-        ease: "power2.out",
-        onUpdate: () => setLiquidFrame(proxy.pos)
-      });
-    }
-
-    if (track && progressFill) {
-      setLiquidFrame(0);
-      window.addEventListener("resize", () => setLiquidFrame(currentStageIdx));
-
-      gsap.from(stageCards, {
-        y: 24,
-        opacity: 0,
-        duration: 0.65,
-        stagger: 0.07,
-        ease: "power2.out",
-        clearProps: "transform",
+      const tl = gsap.timeline({
         scrollTrigger: {
           trigger: track,
-          start: "top 85%",
-          once: true,
-          onEnter: () => setLiquidFrame(currentStageIdx)
+          start: "top 68%",
+          end: "bottom 55%",
+          scrub: 0.4,
+          invalidateOnRefresh: true
         }
       });
 
-      stageCards.forEach((card, idx) => {
-        card.addEventListener("click", () => moveLiquidToStage(idx, false));
-      });
+      tl.to(progressFill, { scaleX: 1, duration: 1, ease: "none" }, 0);
+      tl.to(
+        stageCards,
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.25,
+          stagger: 0.11,
+          ease: "power2.out"
+        },
+        0
+      );
 
-      gsap.to(progressFill, {
-        scaleX: 1,
-        ease: "none",
-        scrollTrigger: {
-          trigger: track,
-          start: "top 48%",
-          end: "bottom 25%",
-          scrub: true,
-          invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            setLiquidFrame(self.progress * (stageCards.length - 1));
-          }
-        }
-      });
-
-      window.addEventListener("load", () => {
-        ScrollTrigger.refresh();
-        setLiquidFrame(currentStageIdx);
-      }, { once: true });
+      window.addEventListener("load", () => ScrollTrigger.refresh(), { once: true });
     }
   })();
 </script>
