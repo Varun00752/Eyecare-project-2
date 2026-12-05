@@ -176,6 +176,7 @@ def view_scan(scan_id):
         scan=scan,
         advice=advice,
         probs=scan.probs_list,
+        metrics=scan.metrics_dict,
         labels=LABELS,
         is_hospital_view=True,
     )

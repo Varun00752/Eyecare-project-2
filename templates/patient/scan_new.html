@@ -218,7 +218,21 @@
         btnText.classList.add('d-none');
         btnSpinner.classList.remove('d-none');
         scanBeam.classList.add('is-scanning');
-        valStatus.textContent = 'Running retinal inference & Grad-CAM...';
+
+        const steps = [
+          '1/4 Validating retinal boundaries & capture quality...',
+          '2/4 Applying Ben Graham normalization (380×380)...',
+          '3/4 Running EfficientNet-B3 & top_conv Grad-CAM...',
+          '4/4 Computing triage parameters & saving report...'
+        ];
+        valStatus.style.color = 'var(--champagne)';
+        valStatus.textContent = steps[0];
+        let stepIdx = 1;
+        window.setInterval(() => {
+          if (stepIdx < steps.length) {
+            valStatus.textContent = steps[stepIdx++];
+          }
+        }, 3500);
       }
     });
   })();

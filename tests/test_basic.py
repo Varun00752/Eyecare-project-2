@@ -217,8 +217,11 @@ def test_predict_dr_returns_expected_dict(tmp_path):
     result = predict_dr(os.path.abspath(sample_img), output_dir=str(tmp_path))
 
     assert isinstance(result, dict)
-    assert set(["grade", "label", "confidence", "probs", "heatmap_path", "demo", "advice"]).issubset(
+    assert set(["grade", "label", "confidence", "probs", "heatmap_path", "demo", "advice", "metrics"]).issubset(
         result.keys()
+    )
+    assert set(["referable_risk", "decision_margin", "attention_coverage", "quality_score"]).issubset(
+        result["metrics"].keys()
     )
     assert 0 <= result["grade"] <= 4
     assert 0.0 <= result["confidence"] <= 1.0
@@ -248,8 +251,19 @@ def test_api_predict_persists_probs_and_renders_report(app_and_client, tmp_path)
     assert resp.status_code == 200
     payload = resp.get_json()
     assert len(payload["probs"]) == 5
+    assert "referable_risk" in payload["metrics"]
+    assert "quality_score" in payload["metrics"]
     scan_id = payload["scan_id"]
 
     report_resp = client.get(f"/patient/scan/{scan_id}")
     assert report_resp.status_code == 200
     assert b"5-Stage Probability Distribution" in report_resp.data
+    assert b"Referable DR Risk" in report_resp.data
+    assert b"Certainty Margin" in report_resp.data
+    assert b"Grad-CAM Spread" in report_resp.data
+    assert b"Capture Quality" in report_resp.data
+
+    pdf_resp = client.get(f"/patient/scan/{scan_id}/pdf")
+    assert pdf_resp.status_code == 200
+    assert pdf_resp.headers["Content-Type"].startswith("application/pdf")
+    assert pdf_resp.data.startswith(b"%PDF")

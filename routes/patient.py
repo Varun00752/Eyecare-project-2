@@ -97,6 +97,7 @@ def scan_new():
             predicted_label=prediction["label"],
             confidence=prediction["confidence"],
             probs_json=json.dumps(prediction.get("probs", [])),
+            metrics_json=json.dumps(prediction.get("metrics", {})),
             is_demo=prediction.get("demo", False)
         )
         db.session.add(scan)
@@ -151,6 +152,7 @@ def scan_result(scan_id):
         scan=scan,
         advice=advice,
         probs=scan.probs_list,
+        metrics=scan.metrics_dict,
         labels=LABELS,
         recommended_hospitals=recommended_hospitals,
         is_demo=getattr(scan, "is_demo", False),

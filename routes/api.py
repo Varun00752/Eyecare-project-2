@@ -94,6 +94,7 @@ def api_predict():
         predicted_label=prediction["label"],
         confidence=prediction["confidence"],
         probs_json=json.dumps(prediction.get("probs", [])),
+        metrics_json=json.dumps(prediction.get("metrics", {})),
         is_demo=prediction.get("demo", False),
     )
     db.session.add(scan)
@@ -106,6 +107,7 @@ def api_predict():
         "label": prediction["label"],
         "confidence": prediction["confidence"],
         "probs": prediction.get("probs"),
+        "metrics": prediction.get("metrics"),
         "warning": prediction.get("warning"),
         "heatmap_url": url_for("serve_heatmap", filename=prediction["heatmap_path"]),
         "demo": prediction["demo"]

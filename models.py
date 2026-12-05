@@ -103,6 +103,7 @@ class Scan(db.Model):
     predicted_label = db.Column(db.String(100))
     confidence = db.Column(db.Float)
     probs_json = db.Column(db.Text, nullable=True)
+    metrics_json = db.Column(db.Text, nullable=True)
     is_demo = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=_utcnow, index=True)
 
@@ -118,6 +119,23 @@ class Scan(db.Model):
         except Exception:
             pass
         return []
+
+    @property
+    def metrics_dict(self):
+        """Parse stored clinical screening parameters, backfilling probability-based ones if needed."""
+        data = {}
+        if self.metrics_json:
+            try:
+                parsed = json.loads(self.metrics_json)
+                if isinstance(parsed, dict):
+                    data = parsed
+            except Exception:
+                data = {}
+        probs = self.probs_list
+        if probs and len(probs) == 5 and "referable_risk" not in data:
+            from ml.predict import compute_screening_metrics
+            data.update(compute_screening_metrics(probs))
+        return data
 
     # Relationships
     appointments = db.relationship("Appointment", backref="scan", lazy=True)

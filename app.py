@@ -1,6 +1,7 @@
 import os
 import uuid
 import logging
+import threading
 import time
 from flask import Flask, render_template, flash, redirect, request, send_from_directory, jsonify, g
 from flask_login import LoginManager
@@ -46,6 +47,8 @@ def _ensure_schema_updates():
         scan_cols = {col["name"] for col in inspector.get_columns("scans")}
         if "probs_json" not in scan_cols:
             statements.append("ALTER TABLE scans ADD COLUMN probs_json TEXT")
+        if "metrics_json" not in scan_cols:
+            statements.append("ALTER TABLE scans ADD COLUMN metrics_json TEXT")
 
     for stmt in statements:
         try:
@@ -175,5 +178,8 @@ def create_app(config_class=Config):
 app = create_app()
 
 if __name__ == "__main__":
+    # Pre-warm EfficientNet-B3 + Grad-CAM in background so the first localhost upload is fast
+    from ml.predict import warmup_model
+    threading.Thread(target=warmup_model, daemon=True).start()
     port = int(os.environ.get("PORT", 5000))
     app.run(debug=False, use_reloader=False, host="127.0.0.1", port=port)

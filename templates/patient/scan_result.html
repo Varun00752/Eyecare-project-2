@@ -141,6 +141,91 @@
     </div>
   </div>
 
+  <!-- Extended Clinical Screening Parameters -->
+  {% if metrics %}
+  <div class="ed-panel mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3 pb-2 border-bottom">
+      <div>
+        <div class="ed-eyebrow mb-1">Quantitative Triage &amp; Image Telemetry</div>
+        <h2 class="h4 ed-serif mb-0">Additional Screening Parameters</h2>
+      </div>
+      {% if metrics.get('inference_ms') %}
+        <span class="small text-muted">
+          EfficientNet-B3 (380&times;380) &middot; {{ "%.1f"|format(metrics.get('inference_ms') / 1000.0) }}s
+        </span>
+      {% endif %}
+    </div>
+
+    <div class="row g-3">
+      {% if 'referable_risk' in metrics %}
+      <div class="col-md-6 col-xl-3">
+        <div class="p-3 border h-100 bg-white">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="ed-field-label mb-0">Referable DR Risk</span>
+            <span class="badge {% if metrics.get('referable_risk', 0) >= 0.5 %}bg-danger text-white{% elif metrics.get('referable_risk', 0) >= 0.25 %}badge-champagne{% else %}badge-teal{% endif %}">
+              {{ metrics.get('referable_status', 'Routine Follow-Up') }}
+            </span>
+          </div>
+          <div class="h3 ed-serif mb-2">{{ "%.1f"|format(metrics.get('referable_risk', 0) * 100) }}%</div>
+          <p class="small text-secondary mb-0">
+            Combined probability of Grades 2&ndash;4 (Moderate to PDR). Indicates whether specialist referral is recommended even on borderline reads.
+          </p>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if 'decision_margin' in metrics %}
+      <div class="col-md-6 col-xl-3">
+        <div class="p-3 border h-100 bg-white">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="ed-field-label mb-0">Certainty Margin</span>
+            <span class="badge {% if metrics.get('decision_margin', 0) >= 0.35 %}badge-teal{% elif metrics.get('decision_margin', 0) >= 0.15 %}badge-champagne{% else %}bg-warning text-dark{% endif %}">
+              {{ metrics.get('certainty_band', 'Moderate') }}
+            </span>
+          </div>
+          <div class="h3 ed-serif mb-2">{{ "%.1f"|format(metrics.get('decision_margin', 0) * 100) }}%</div>
+          <p class="small text-secondary mb-0">
+            Gap between the top two predicted grades. Wide margins indicate a clear classification; narrow gaps highlight borderline stage overlap.
+          </p>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if 'attention_coverage' in metrics %}
+      <div class="col-md-6 col-xl-3">
+        <div class="p-3 border h-100 bg-white">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="ed-field-label mb-0">Grad-CAM Spread</span>
+            <span class="badge badge-teal">{{ metrics.get('attention_pattern', 'Localized') }}</span>
+          </div>
+          <div class="h3 ed-serif mb-2">{{ "%.1f"|format(metrics.get('attention_coverage', 0) * 100) }}%</div>
+          <p class="small text-secondary mb-0">
+            Share of the retinal field driving strong Grad-CAM focus. Lower values point to discrete lesions; higher values reflect widespread features.
+          </p>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if 'quality_score' in metrics %}
+      <div class="col-md-6 col-xl-3">
+        <div class="p-3 border h-100 bg-white">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="ed-field-label mb-0">Capture Quality</span>
+            <span class="badge {% if metrics.get('quality_score', 0) >= 75 %}badge-teal{% elif metrics.get('quality_score', 0) >= 50 %}badge-champagne{% else %}bg-danger text-white{% endif %}">
+              {{ metrics.get('quality_label', 'Good') }}
+            </span>
+          </div>
+          <div class="h3 ed-serif mb-2">{{ metrics.get('quality_score', 0) }} / 100</div>
+          <p class="small text-secondary mb-0">
+            Evaluates optical sharpness, retinal lighting, and glare ({{ metrics.get('resolution', '—') }} px) before trusting the severity score.
+          </p>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
   <!-- Side-by-side reference frames -->
   <div class="row g-4 mb-4">
     <div class="col-md-6">

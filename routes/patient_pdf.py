@@ -5,7 +5,7 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image as RLImage
-from ml.predict import GRADE_ADVICE
+from ml.predict import GRADE_ADVICE, LABELS
 
 def generate_scan_pdf(scan):
     """
@@ -219,7 +219,74 @@ def generate_scan_pdf(scan):
         ("PADDING", (0, 0), (-1, -1), 6),
     ]))
     story.append(results_table)
-    story.append(Spacer(1, 14))
+    story.append(Spacer(1, 10))
+
+    # 4b. Extended Clinical Screening Indicators & 5-Stage Probabilities
+    metrics = getattr(scan, "metrics_dict", {}) or {}
+    probs = getattr(scan, "probs_list", []) or []
+
+    if metrics:
+        story.append(Paragraph("<b>Screening Parameters &amp; Capture Indicators</b>", section_heading))
+        metric_rows = []
+        if "referable_risk" in metrics:
+            metric_rows.append([
+                Paragraph("<b>Referable DR Risk (Grades 2-4):</b>", normal_style),
+                Paragraph(
+                    f"<b>{metrics['referable_risk'] * 100:.1f}%</b> ({metrics.get('referable_status', '')}) &mdash; Combined probability requiring specialist referral.",
+                    normal_style,
+                ),
+            ])
+        if "decision_margin" in metrics:
+            metric_rows.append([
+                Paragraph("<b>Decision Certainty Margin:</b>", normal_style),
+                Paragraph(
+                    f"<b>{metrics['decision_margin'] * 100:.1f}%</b> ({metrics.get('certainty_band', '')}) &mdash; Separation between top two DR grades.",
+                    normal_style,
+                ),
+            ])
+        if "attention_coverage" in metrics:
+            metric_rows.append([
+                Paragraph("<b>Grad-CAM Focus Coverage:</b>", normal_style),
+                Paragraph(
+                    f"<b>{metrics['attention_coverage'] * 100:.1f}%</b> ({metrics.get('attention_pattern', '')}) &mdash; Share of retinal field with strong model attention.",
+                    normal_style,
+                ),
+            ])
+        if "quality_score" in metrics:
+            metric_rows.append([
+                Paragraph("<b>Fundus Capture Quality:</b>", normal_style),
+                Paragraph(
+                    f"<b>{metrics['quality_score']}/100</b> ({metrics.get('quality_label', '')}) &mdash; Sharpness, lighting balance &amp; resolution ({metrics.get('resolution', '')}).",
+                    normal_style,
+                ),
+            ])
+        if metric_rows:
+            m_table = Table(metric_rows, colWidths=[180, 360])
+            m_table.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f8fafc")),
+                ("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+                ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#e2e8f0")),
+                ("PADDING", (0, 0), (-1, -1), 5),
+            ]))
+            story.append(m_table)
+            story.append(Spacer(1, 10))
+
+    if probs and len(probs) == 5:
+        prob_row_headers = [Paragraph(f"<b>G{i} {LABELS[i]}</b>", normal_style) for i in range(5)]
+        prob_row_vals = [Paragraph(f"{probs[i] * 100:.1f}%", normal_style) for i in range(5)]
+        p_table = Table([prob_row_headers, prob_row_vals], colWidths=[108, 108, 108, 108, 108])
+        p_table.setStyle(TableStyle([
+            ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eef2f6")),
+            ("BACKGROUND", (0, 1), (-1, 1), colors.HexColor("#ffffff")),
+            ("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+            ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#e2e8f0")),
+            ("PADDING", (0, 0), (-1, -1), 5),
+        ]))
+        story.append(p_table)
+        story.append(Spacer(1, 12))
+    else:
+        story.append(Spacer(1, 4))
 
     # 5. Mandatory Medical Disclaimer Box
     disclaimer_text = (

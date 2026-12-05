@@ -1,4 +1,5 @@
 import os
+import time
 import uuid
 import numpy as np
 import cv2
@@ -48,6 +49,23 @@ def load_model_once():
     return _MODEL
 
 
+def warmup_model():
+    """Pre-load dr_model.keras and compile the single-pass Grad-CAM graph for fast localhost scans."""
+    model = load_model_once()
+    if model is None:
+        return False
+    try:
+        import tensorflow as tf
+        dummy = tf.zeros((1, 380, 380, 3), dtype=tf.float32)
+        runner = _get_fast_predictor(model, last_conv="top_conv")
+        _ = runner(dummy)
+        print("[ML Module] Warmed up EfficientNet-B3 + top_conv Grad-CAM graph.")
+        return True
+    except Exception as e:
+        print(f"[ML Module] Warmup skipped ({e}).")
+        return False
+
+
 def is_demo_mode():
     """Returns True if running in fallback demo mode (i.e. model not loaded)."""
     return load_model_once() is None
@@ -95,10 +113,14 @@ def is_fundus_photo(img):
 
 
 def _assess_image_quality(cropped_img):
-    """Assess non-fatal clinical capture quality issues (resolution, exposure, focus blur)."""
+    """
+    Assess capture quality (sharpness, illumination, glare, resolution).
+    Returns (warning_str_or_None, quality_dict).
+    """
     warnings = []
     h, w = cropped_img.shape[:2]
-    if min(h, w) < 200:
+    min_dim = min(h, w)
+    if min_dim < 200:
         warnings.append(
             f"Low-resolution retinal crop ({w}x{h}px); subtle microaneurysms may be harder to detect."
         )
@@ -120,7 +142,91 @@ def _assess_image_quality(cropped_img):
     if lap_var < 12.0:
         warnings.append("Image appears severely out of focus; capture a sharper fundus photo for best reliability.")
 
-    return " ".join(warnings) if warnings else None
+    # Smoothly roll focus (0-40), illumination/glare (0-40), and resolution (0-20) into 0-100 score
+    focus_pts = min(40.0, (lap_var / 55.0) * 40.0)
+    if center_mean < 40.0:
+        exposure_pts = max(0.0, (center_mean / 40.0) * 40.0)
+    elif center_mean > 190.0:
+        exposure_pts = max(0.0, 40.0 - ((center_mean - 190.0) / 65.0) * 30.0)
+    else:
+        exposure_pts = 40.0
+    exposure_pts = max(0.0, exposure_pts - overexposed_frac * 50.0)
+    res_pts = min(20.0, (min_dim / 380.0) * 20.0)
+
+    quality_score = int(round(np.clip(focus_pts + exposure_pts + res_pts, 0, 100)))
+    if quality_score >= 75:
+        quality_label = "Good"
+    elif quality_score >= 50:
+        quality_label = "Fair"
+    else:
+        quality_label = "Low Quality"
+
+    quality_info = {
+        "quality_score": quality_score,
+        "quality_label": quality_label,
+        "sharpness_var": round(lap_var, 1),
+        "brightness_mean": round(center_mean, 1),
+        "resolution": f"{w}x{h}",
+    }
+    return (" ".join(warnings) if warnings else None), quality_info
+
+
+def compute_screening_metrics(probs, cam=None, natural_img=None, quality_info=None, inference_ms=None):
+    """
+    Compute transparent, clinically meaningful screening indicators directly
+    from the model probabilities, Grad-CAM activation map, and image checks.
+    """
+    metrics = {}
+
+    if probs and len(probs) == 5:
+        referable_risk = round(float(sum(probs[2:])), 4)
+        if referable_risk >= 0.50:
+            referable_status = "Specialist Referral Advised"
+        elif referable_risk >= 0.25:
+            referable_status = "Monitor Closely"
+        else:
+            referable_status = "Routine Follow-Up"
+
+        sorted_p = sorted([float(p) for p in probs], reverse=True)
+        decision_margin = round(float(sorted_p[0] - sorted_p[1]), 4)
+        if decision_margin >= 0.35:
+            certainty_band = "High Certainty"
+        elif decision_margin >= 0.15:
+            certainty_band = "Moderate Certainty"
+        else:
+            certainty_band = "Borderline"
+
+        metrics.update({
+            "referable_risk": referable_risk,
+            "referable_status": referable_status,
+            "decision_margin": decision_margin,
+            "certainty_band": certainty_band,
+        })
+
+    if cam is not None:
+        cam_resized = cv2.resize(cam, (natural_img.shape[1], natural_img.shape[0])) if natural_img is not None else cam
+        if natural_img is not None:
+            retinal_mask = cv2.cvtColor(natural_img, cv2.COLOR_BGR2GRAY) > 10
+            vals = cam_resized[retinal_mask] if retinal_mask.any() else cam_resized.ravel()
+        else:
+            vals = cam_resized.ravel()
+        cov = float(np.mean(vals >= 0.50))
+        if cov < 0.20:
+            pattern = "Localized Focus"
+        elif cov <= 0.40:
+            pattern = "Regional Cluster"
+        else:
+            pattern = "Diffuse Pattern"
+        metrics["attention_coverage"] = round(cov, 4)
+        metrics["attention_pattern"] = pattern
+
+    if quality_info:
+        metrics.update(quality_info)
+
+    if inference_ms is not None:
+        metrics["inference_ms"] = round(float(inference_ms), 1)
+
+    return metrics
 
 
 def validate_image(path):
@@ -179,10 +285,10 @@ def _square_pad(img):
 
 
 def _prepare_inputs(path, img_size=380):
-    """Return (ben_graham_float32_bgr, natural_resized_uint8_bgr, quality_warning)."""
+    """Return (ben_graham_float32_bgr, natural_resized_uint8_bgr, quality_warning, quality_info)."""
     img, _ = validate_image(path)
     cropped = crop_black_borders(img)
-    warning = _assess_image_quality(cropped)
+    warning, quality_info = _assess_image_quality(cropped)
     squared = _square_pad(cropped)
     resized = cv2.resize(squared, (img_size, img_size), interpolation=cv2.INTER_AREA)
 
@@ -190,7 +296,7 @@ def _prepare_inputs(path, img_size=380):
     enhanced_bgr = cv2.addWeighted(
         resized, 4, cv2.GaussianBlur(resized, (0, 0), img_size / 30), -4, 128
     )
-    return enhanced_bgr.astype(np.float32), resized, warning
+    return enhanced_bgr.astype(np.float32), resized, warning, quality_info
 
 
 def preprocess(path, img_size=380):
@@ -201,7 +307,7 @@ def preprocess(path, img_size=380):
     3. Apply Ben Graham local color normalization
     4. Return float32 BGR array with pixel values in 0-255
     """
-    enhanced_bgr, _, warning = _prepare_inputs(path, img_size=img_size)
+    enhanced_bgr, _, warning, _ = _prepare_inputs(path, img_size=img_size)
     return enhanced_bgr, warning
 
 
@@ -345,10 +451,12 @@ def predict_dr(image_path, output_dir=None):
         "heatmap_path": str (relative filename),
         "demo": bool,
         "warning": str or None,
-        "advice": str
+        "advice": str,
+        "metrics": dict
       }
     """
-    preprocessed_img, natural_img, warning = _prepare_inputs(image_path)
+    t0 = time.perf_counter()
+    preprocessed_img, natural_img, warning, quality_info = _prepare_inputs(image_path)
     model = load_model_once()
 
     is_demo = False
@@ -393,6 +501,16 @@ def predict_dr(image_path, output_dir=None):
 
         cam = generate_demo_gradcam(preprocessed_img.shape, seed_val=stat_hash)
 
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    rounded_probs = [round(p, 4) for p in probs]
+    metrics = compute_screening_metrics(
+        rounded_probs,
+        cam=cam,
+        natural_img=natural_img,
+        quality_info=quality_info,
+        inference_ms=elapsed_ms,
+    )
+
     # Overlay Grad-CAM on the natural cropped retinal image for clinical legibility
     overlay = overlay_heatmap(natural_img, cam)
 
@@ -411,11 +529,12 @@ def predict_dr(image_path, output_dir=None):
         "grade": grade,
         "label": LABELS[grade],
         "confidence": round(confidence, 4),
-        "probs": [round(p, 4) for p in probs],
+        "probs": rounded_probs,
         "heatmap_path": heatmap_filename,
         "demo": is_demo,
         "warning": warning,
-        "advice": GRADE_ADVICE[grade]
+        "advice": GRADE_ADVICE[grade],
+        "metrics": metrics,
     }
 
 
