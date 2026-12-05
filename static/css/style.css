@@ -327,14 +327,17 @@ h3, h4, h5, h6 {
 
 .btn-outline-ivory {
   color: var(--ivory);
-  border-color: rgba(246, 244, 239, 0.4);
-  background: transparent;
+  border-color: rgba(246, 244, 239, 0.45);
+  background: rgba(20, 25, 23, 0.55);
 }
 
-.btn-outline-ivory:hover {
-  background-color: var(--ivory);
-  border-color: var(--ivory);
-  color: var(--charcoal);
+.btn-outline-ivory:hover,
+.btn-outline-ivory:focus,
+.btn-outline-ivory:focus-visible,
+.btn-outline-ivory:active {
+  background-color: var(--ivory) !important;
+  border-color: var(--ivory) !important;
+  color: var(--charcoal) !important;
 }
 
 .btn-pill {
