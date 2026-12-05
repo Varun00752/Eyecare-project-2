@@ -1,16 +1,272 @@
 {% extends "base.html" %}
-{% block title %}Page Not Found (404) — EyeCare AI{% endblock %}
+{% block title %}404 — Page Not Found | EyeCare AI{% endblock %}
+
+{% block head %}
+<style>
+  .ed-water-404 {
+    position: relative;
+    min-height: calc(100vh - 140px);
+    background: #141917;
+    color: var(--ivory);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-top: 1px solid var(--theatre-border);
+    border-bottom: 1px solid var(--theatre-border);
+  }
+
+  .ed-water-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  .ed-water-overlay {
+    position: relative;
+    z-index: 2;
+    max-width: 680px;
+    padding: 3rem 2rem;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .ed-water-overlay a,
+  .ed-water-overlay button {
+    pointer-events: auto;
+  }
+
+  .ed-water-code {
+    font-family: var(--font-serif);
+    font-size: clamp(5rem, 16vw, 10.5rem);
+    font-weight: 500;
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+    color: var(--ivory);
+    margin-bottom: 1rem;
+    text-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  }
+
+  .ed-water-code span {
+    color: var(--champagne);
+    font-style: italic;
+  }
+
+  .ed-water-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--champagne);
+    margin-top: 2rem;
+    opacity: 0.9;
+  }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container py-5">
-  <div class="row justify-content-center">
-    <div class="col-md-7">
-      <div class="ed-panel text-center py-5">
-        <p class="ed-eyebrow justify-content-center mb-2">HTTP 404</p>
-        <h1 class="display-5 mb-3">Page Not Found</h1>
-        <p class="text-secondary mb-4">The requested page or clinical record could not be located.</p>
-        <a href="{{ url_for('main.index') }}" class="btn btn-primary">Return to Overview</a>
-      </div>
+<section class="ed-water-404" id="water404Section">
+  <canvas class="ed-water-canvas" id="waterCanvas" aria-hidden="true"></canvas>
+
+  <div class="ed-water-overlay">
+    <p class="ed-eyebrow ed-eyebrow--light justify-content-center mb-3">HTTP 404 &bull; Signal Lost</p>
+    <h1 class="ed-water-code">4<span>0</span>4</h1>
+    <h2 class="h3 ed-serif text-white mb-3">This retinal route could not be located.</h2>
+    <p class="small ed-theatre-muted mx-auto mb-4" style="max-width: 30rem;">
+      The page you requested has moved or does not exist. Move your cursor or tap across the surface to disturb the water, or navigate back to safety.
+    </p>
+
+    <div class="d-flex flex-wrap justify-content-center gap-3">
+      <a href="{{ url_for('main.index') }}" class="btn btn-champagne btn-lg btn-magnetic">
+        Return to Overview
+      </a>
+      <a href="{{ url_for('main.hospitals') }}" class="btn btn-outline-ivory btn-lg">
+        Explore Hospitals
+      </a>
+      <button type="button" class="btn btn-outline-ivory btn-lg" id="toggleRainBtn">
+        Rain: On
+      </button>
+    </div>
+
+    <div class="ed-water-hint">
+      <i class="bi bi-droplet" aria-hidden="true"></i>
+      <span>Interactive 2D Shallow-Water Wave Simulation</span>
     </div>
   </div>
-</div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    "use strict";
+    const canvas = document.getElementById("waterCanvas");
+    const section = document.getElementById("water404Section");
+    const toggleRainBtn = document.getElementById("toggleRainBtn");
+    if (!canvas || !section) return;
+
+    const ctx = canvas.getContext("2d");
+    const reducedMotion = window.EyeCareMotion && window.EyeCareMotion.reducedMotion;
+
+    // Simulation grid resolution (scaled up smoothly for 60fps real-time refraction)
+    const SCALE = 3;
+    let cols = 0;
+    let rows = 0;
+    let current = new Float32Array(0);
+    let previous = new Float32Array(0);
+    let imgData = null;
+    let rainEnabled = !reducedMotion;
+    const DAMPING = 0.985;
+
+    function resize() {
+      const rect = section.getBoundingClientRect();
+      cols = Math.max(80, Math.floor(rect.width / SCALE));
+      rows = Math.max(60, Math.floor(rect.height / SCALE));
+      canvas.width = cols;
+      canvas.height = rows;
+      current = new Float32Array(cols * rows);
+      previous = new Float32Array(cols * rows);
+      imgData = ctx.createImageData(cols, rows);
+      // Seed an initial gentle center ripple
+      dropStone(Math.floor(cols / 2), Math.floor(rows / 2), 4, 340);
+    }
+
+    function dropStone(cx, cy, radius, strength) {
+      if (cx <= 1 || cx >= cols - 2 || cy <= 1 || cy >= rows - 2) return;
+      for (let y = -radius; y <= radius; y++) {
+        for (let x = -radius; x <= radius; x++) {
+          const px = cx + x;
+          const py = cy + y;
+          if (px > 1 && px < cols - 1 && py > 1 && py < rows - 1) {
+            const dist = Math.sqrt(x * x + y * y);
+            if (dist <= radius) {
+              const falloff = Math.cos((dist / radius) * (Math.PI / 2));
+              previous[py * cols + px] += strength * falloff;
+            }
+          }
+        }
+      }
+    }
+
+    function stepSimulation() {
+      const len = cols * rows;
+      for (let y = 1; y < rows - 1; y++) {
+        const rowOffset = y * cols;
+        for (let x = 1; x < cols - 1; x++) {
+          const idx = rowOffset + x;
+          const wave =
+            (previous[idx - 1] +
+              previous[idx + 1] +
+              previous[idx - cols] +
+              previous[idx + cols]) *
+              0.5 -
+            current[idx];
+          current[idx] = wave * DAMPING;
+        }
+      }
+
+      // Render heightfield with Deep Forest (#141917 -> #315A49) & Champagne (#C5A77D) caustics
+      const data = imgData.data;
+      for (let y = 1; y < rows - 1; y++) {
+        const rowOffset = y * cols;
+        for (let x = 1; x < cols - 1; x++) {
+          const idx = rowOffset + x;
+          const dx = current[idx + 1] - current[idx - 1];
+          const dy = current[idx + cols] - current[idx - cols];
+
+          // Directional studio light normal
+          const light = dx * 0.65 + dy * 0.65;
+          const crest = Math.max(0, light);
+          const trough = Math.max(0, -light);
+
+          // Base deep forest water gradient
+          const vNorm = y / rows;
+          let r = 18 + vNorm * 12;
+          let g = 28 + vNorm * 26;
+          let b = 24 + vNorm * 20;
+
+          // Specular champagne & warm ivory highlights on wave crests
+          const spec = Math.min(1, crest * 0.028);
+          const deep = Math.min(1, trough * 0.022);
+
+          r = r + spec * 175 - deep * 10;
+          g = g + spec * 155 - deep * 14;
+          b = b + spec * 110 - deep * 12;
+
+          // Subtle concentric forest shimmer
+          const shimmer = Math.min(1, Math.abs(current[idx]) * 0.004);
+          g += shimmer * 32;
+          b += shimmer * 22;
+
+          const p = idx * 4;
+          data[p] = Math.max(0, Math.min(255, r));
+          data[p + 1] = Math.max(0, Math.min(255, g));
+          data[p + 2] = Math.max(0, Math.min(255, b));
+          data[p + 3] = 255;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+
+      // Swap buffers
+      const tmp = previous;
+      previous = current;
+      current = tmp;
+    }
+
+    function handlePointer(clientX, clientY, radius, strength) {
+      const rect = canvas.getBoundingClientRect();
+      const gx = Math.floor(((clientX - rect.left) / rect.width) * cols);
+      const gy = Math.floor(((clientY - rect.top) / rect.height) * rows);
+      dropStone(gx, gy, radius, strength);
+    }
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (reducedMotion) return;
+      handlePointer(e.clientX, e.clientY, 2, 160);
+    });
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (reducedMotion) return;
+      handlePointer(e.clientX, e.clientY, 5, 480);
+    });
+
+    if (toggleRainBtn) {
+      if (reducedMotion) toggleRainBtn.textContent = "Rain: Off";
+      toggleRainBtn.addEventListener("click", () => {
+        rainEnabled = !rainEnabled;
+        toggleRainBtn.textContent = rainEnabled ? "Rain: On" : "Rain: Off";
+      });
+    }
+
+    window.addEventListener("resize", resize);
+    resize();
+
+    let lastDrop = 0;
+    function loop(now) {
+      if (!reducedMotion) {
+        if (rainEnabled && now - lastDrop > 650) {
+          lastDrop = now;
+          dropStone(
+            Math.floor(4 + Math.random() * (cols - 8)),
+            Math.floor(4 + Math.random() * (rows - 8)),
+            3,
+            240
+          );
+        }
+        stepSimulation();
+        requestAnimationFrame(loop);
+      } else {
+        stepSimulation();
+      }
+    }
+
+    requestAnimationFrame(loop);
+  })();
+</script>
 {% endblock %}
