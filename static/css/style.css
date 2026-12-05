@@ -537,7 +537,7 @@ h3, h4, h5, h6 {
 /* 1. HERO */
 .ed-hero {
   position: relative;
-  padding: clamp(3.5rem, 7vw, 6rem) 0 clamp(4rem, 7vw, 6.5rem);
+  padding: clamp(2rem, 3.5vw, 3rem) 0 clamp(2.5rem, 4vw, 3.5rem);
   background-color: var(--ivory);
   border-bottom: 1px solid var(--soft-grey);
   overflow: hidden;
@@ -611,7 +611,9 @@ h3, h4, h5, h6 {
 
 .ed-hero__frame {
   position: relative;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 4 / 4.35;
+  max-height: 560px;
+  width: 100%;
   overflow: hidden;
   border: 1px solid var(--soft-grey);
   background: var(--theatre-bg);
