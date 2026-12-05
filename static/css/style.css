@@ -974,13 +974,30 @@ h3, h4, h5, h6 {
 }
 
 .ed-methodology__track {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
   gap: 1.5rem;
 }
 
+.ed-methodology__liquid {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, rgba(49, 90, 73, 0.95) 0%, rgba(28, 56, 44, 0.92) 55%, rgba(49, 90, 73, 0.96) 100%);
+  border: 1px solid rgba(197, 167, 125, 0.75);
+  box-shadow: 0 18px 42px rgba(34, 64, 52, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  opacity: 0;
+  will-change: transform, width, height;
+}
+
 .ed-stage-card {
-  background: var(--ivory);
+  position: relative;
+  z-index: 2;
+  background: rgba(246, 244, 239, 0.85);
   border: 1px solid var(--soft-grey);
   padding: 2rem 1.75rem;
   display: flex;
@@ -988,19 +1005,19 @@ h3, h4, h5, h6 {
   justify-content: space-between;
   min-height: 250px;
   cursor: pointer;
-  transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease, box-shadow 0.35s ease;
+  transition: background-color 0.4s ease, border-color 0.4s ease, color 0.35s ease;
 }
 
 .ed-stage-card.is-active {
-  background: var(--forest);
-  border-color: var(--forest);
+  background: transparent;
+  border-color: transparent;
   color: var(--ivory);
-  box-shadow: var(--shadow-elevated);
 }
 
 .ed-stage-card.is-active h3,
 .ed-stage-card.is-active p {
   color: var(--ivory) !important;
+  transition: color 0.35s ease;
 }
 
 .ed-stage-card__num {

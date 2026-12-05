@@ -295,6 +295,7 @@
       </div>
 
       <div class="ed-methodology__track" id="methodologyTrack">
+        <div class="ed-methodology__liquid" id="methodologyLiquid" aria-hidden="true"></div>
         <article class="ed-stage-card is-active">
           <div class="ed-stage-card__num">01</div>
           <div>
@@ -547,42 +548,76 @@
       });
     });
 
-    // 5. Methodology Staggered Card Reveal + Scrubbed Progress Line & Active Stage
+    // 5. Methodology Staggered Card Reveal + Flowing Liquid-Glass Highlight
     const track = document.getElementById("methodologyTrack");
+    const liquid = document.getElementById("methodologyLiquid");
     const stageCards = Array.from(document.querySelectorAll("#methodologyTrack .ed-stage-card"));
     const progressFill = document.getElementById("methodologyProgress");
+
+    let currentStageIdx = 0;
+    function moveLiquidToStage(idx, immediate) {
+      if (!track || !liquid || !stageCards[idx]) return;
+      currentStageIdx = idx;
+      const card = stageCards[idx];
+      stageCards.forEach((c, i) => c.classList.toggle("is-active", i === idx));
+
+      const targetProps = {
+        x: card.offsetLeft,
+        y: card.offsetTop,
+        width: card.offsetWidth,
+        height: card.offsetHeight,
+        opacity: 1
+      };
+
+      if (immediate) {
+        gsap.set(liquid, targetProps);
+      } else {
+        gsap.to(liquid, {
+          ...targetProps,
+          duration: 0.65,
+          ease: "power3.out",
+          overwrite: "auto"
+        });
+      }
+    }
+
     if (track && progressFill) {
+      moveLiquidToStage(0, true);
+      window.addEventListener("resize", () => moveLiquidToStage(currentStageIdx, true));
+
       gsap.from(stageCards, {
-        y: 28,
+        y: 24,
         opacity: 0,
         duration: 0.65,
-        stagger: 0.08,
+        stagger: 0.07,
         ease: "power2.out",
         clearProps: "transform",
         scrollTrigger: {
           trigger: track,
-          start: "top 82%",
-          once: true
+          start: "top 85%",
+          once: true,
+          onEnter: () => moveLiquidToStage(currentStageIdx, true)
         }
       });
 
       stageCards.forEach((card, idx) => {
-        card.addEventListener("click", () => {
-          stageCards.forEach((c, i) => c.classList.toggle("is-active", i === idx));
-        });
+        card.addEventListener("click", () => moveLiquidToStage(idx, false));
+        card.addEventListener("mouseenter", () => moveLiquidToStage(idx, false));
       });
 
       gsap.to(progressFill, {
         scaleX: 1,
         ease: "none",
         scrollTrigger: {
-          trigger: "#methodologySection",
-          start: "top 68%",
-          end: "bottom 38%",
-          scrub: true,
+          trigger: track,
+          start: "top 58%",
+          end: "bottom 42%",
+          scrub: 0.35,
           onUpdate: (self) => {
             const activeStage = Math.min(stageCards.length - 1, Math.floor(self.progress * stageCards.length));
-            stageCards.forEach((card, i) => card.classList.toggle("is-active", i === activeStage));
+            if (activeStage !== currentStageIdx) {
+              moveLiquidToStage(activeStage, false);
+            }
           }
         }
       });
