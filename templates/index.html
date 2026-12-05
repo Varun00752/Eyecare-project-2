@@ -555,35 +555,46 @@
     const progressFill = document.getElementById("methodologyProgress");
 
     let currentStageIdx = 0;
-    function moveLiquidToStage(idx, immediate) {
-      if (!track || !liquid || !stageCards[idx]) return;
-      currentStageIdx = idx;
-      const card = stageCards[idx];
-      stageCards.forEach((c, i) => c.classList.toggle("is-active", i === idx));
+    function setLiquidFrame(pos) {
+      if (!track || !liquid || stageCards.length === 0) return;
+      const clamped = Math.max(0, Math.min(stageCards.length - 1, pos));
+      const i0 = Math.floor(clamped);
+      const i1 = Math.min(stageCards.length - 1, i0 + 1);
+      const frac = clamped - i0;
+      const c0 = stageCards[i0];
+      const c1 = stageCards[i1];
 
-      const targetProps = {
-        x: card.offsetLeft,
-        y: card.offsetTop,
-        width: card.offsetWidth,
-        height: card.offsetHeight,
-        opacity: 1
-      };
+      const x = c0.offsetLeft + (c1.offsetLeft - c0.offsetLeft) * frac;
+      const y = c0.offsetTop + (c1.offsetTop - c0.offsetTop) * frac;
+      const width = c0.offsetWidth + (c1.offsetWidth - c0.offsetWidth) * frac;
+      const height = c0.offsetHeight + (c1.offsetHeight - c0.offsetHeight) * frac;
 
-      if (immediate) {
-        gsap.set(liquid, targetProps);
-      } else {
-        gsap.to(liquid, {
-          ...targetProps,
-          duration: 0.65,
-          ease: "power3.out",
-          overwrite: "auto"
-        });
+      gsap.set(liquid, { x, y, width, height, opacity: 1 });
+
+      const activeIdx = Math.round(clamped);
+      if (activeIdx !== currentStageIdx) {
+        currentStageIdx = activeIdx;
+        stageCards.forEach((c, i) => c.classList.toggle("is-active", i === activeIdx));
       }
     }
 
+    function moveLiquidToStage(idx, immediate) {
+      if (immediate) {
+        setLiquidFrame(idx);
+        return;
+      }
+      const proxy = { pos: currentStageIdx };
+      gsap.to(proxy, {
+        pos: idx,
+        duration: 0.45,
+        ease: "power2.out",
+        onUpdate: () => setLiquidFrame(proxy.pos)
+      });
+    }
+
     if (track && progressFill) {
-      moveLiquidToStage(0, true);
-      window.addEventListener("resize", () => moveLiquidToStage(currentStageIdx, true));
+      setLiquidFrame(0);
+      window.addEventListener("resize", () => setLiquidFrame(currentStageIdx));
 
       gsap.from(stageCards, {
         y: 24,
@@ -596,7 +607,7 @@
           trigger: track,
           start: "top 85%",
           once: true,
-          onEnter: () => moveLiquidToStage(currentStageIdx, true)
+          onEnter: () => setLiquidFrame(currentStageIdx)
         }
       });
 
@@ -609,22 +620,19 @@
         ease: "none",
         scrollTrigger: {
           trigger: track,
-          start: "top 40%",
-          end: "bottom 55%",
-          scrub: 0.35,
+          start: "top 48%",
+          end: "bottom 25%",
+          scrub: true,
           invalidateOnRefresh: true,
           onUpdate: (self) => {
-            const activeStage = Math.min(stageCards.length - 1, Math.floor(self.progress * stageCards.length));
-            if (activeStage !== currentStageIdx) {
-              moveLiquidToStage(activeStage, false);
-            }
+            setLiquidFrame(self.progress * (stageCards.length - 1));
           }
         }
       });
 
       window.addEventListener("load", () => {
         ScrollTrigger.refresh();
-        moveLiquidToStage(currentStageIdx, true);
+        setLiquidFrame(currentStageIdx);
       }, { once: true });
     }
   })();
