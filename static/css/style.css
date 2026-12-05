@@ -196,7 +196,7 @@ h3, h4, h5, h6 {
    Navigation Bar — Minimal Swiss Editorial
    ========================================================================== */
 .ed-navbar {
-  background: rgba(246, 244, 239, 0.97);
+  background: var(--ivory);
   border-bottom: 1px solid var(--soft-grey);
   padding-top: 0.85rem;
   padding-bottom: 0.85rem;
@@ -205,7 +205,7 @@ h3, h4, h5, h6 {
 }
 
 .ed-navbar.is-scrolled {
-  background: rgba(255, 255, 255, 0.96);
+  background: var(--white);
   box-shadow: 0 6px 24px rgba(32, 37, 34, 0.04);
 }
 

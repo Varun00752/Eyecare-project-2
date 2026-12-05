@@ -16,11 +16,11 @@
     <form method="POST" action="{{ url_for('admin.procedures') }}" class="row g-3 align-items-end">
       <input type="hidden" name="action" value="add">
       <div class="col-md-4">
-        <label class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">Procedure Name *</label>
-        <input type="text" name="name" class="form-control" placeholder="e.g. Corneal Collagen Cross-Linking" required>
+        <label class="form-label ed-field-label">Procedure Name *</label>
+        <input type="text" name="name" class="form-control" placeholder="e.g. Corneal Cross-Linking" required>
       </div>
-      <div class="col-md-3">
-        <label class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">Category *</label>
+      <div class="col-md-2">
+        <label class="form-label ed-field-label">Category *</label>
         <select name="category" class="form-select" required>
           <option value="Surgery">Surgery</option>
           <option value="Laser">Laser</option>
@@ -28,12 +28,12 @@
           <option value="Checkup">Checkup</option>
         </select>
       </div>
-      <div class="col-md-3">
-        <label class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">Clinical Description</label>
-        <input type="text" name="description" class="form-control" placeholder="Short description...">
+      <div class="col-md-4">
+        <label class="form-label ed-field-label">Clinical Description</label>
+        <input type="text" name="description" class="form-control" placeholder="Short clinical summary...">
       </div>
       <div class="col-md-2">
-        <button type="submit" class="btn btn-primary w-100">Add Procedure</button>
+        <button type="submit" class="btn btn-primary w-100 text-nowrap">Add Procedure</button>
       </div>
     </form>
   </div>
