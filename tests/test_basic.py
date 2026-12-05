@@ -1,15 +1,16 @@
 import os
 import tempfile
+from datetime import date, timedelta
 import pytest
 
 from app import create_app
 from config import Config
-from models import db
+from models import db, User, Patient, Scan, Appointment
 from ml.predict import predict_dr
 
 
 @pytest.fixture()
-def client(monkeypatch):
+def app_and_client(monkeypatch):
     db_fd, db_path = tempfile.mkstemp(suffix=".db")
     os.close(db_fd)
 
@@ -24,7 +25,7 @@ def client(monkeypatch):
 
     app = create_app(TestConfig)
     with app.test_client() as test_client:
-        yield test_client
+        yield app, test_client
 
     with app.app_context():
         db.session.remove()
@@ -33,10 +34,22 @@ def client(monkeypatch):
         os.remove(db_path)
 
 
-def test_home_page(client):
+@pytest.fixture()
+def client(app_and_client):
+    return app_and_client[1]
+
+
+def test_home_and_health_endpoint(client):
     resp = client.get("/")
     assert resp.status_code == 200
     assert b"EyeCare" in resp.data
+
+    health = client.get("/health")
+    assert health.status_code == 200
+    data = health.get_json()
+    assert data["status"] == "ok"
+    assert data["database"] == "connected"
+    assert "X-Request-ID" in health.headers
 
 
 def test_role_protection_and_login(client):
@@ -56,6 +69,147 @@ def test_role_protection_and_login(client):
     # Patient visiting admin dashboard must get 403
     forbidden_resp = client.get("/admin/dashboard")
     assert forbidden_resp.status_code == 403
+
+
+def test_invalid_small_upload_rejected(client):
+    client.post(
+        "/login",
+        data={"email": "patient@eyecare.com", "password": "TestPatientPass123!"},
+    )
+    small_img = os.path.join(os.path.dirname(__file__), "..", "test_assets", "small.png")
+    with open(os.path.abspath(small_img), "rb") as f:
+        resp = client.post(
+            "/api/predict",
+            data={"image": (f, "small.png")},
+            content_type="multipart/form-data",
+        )
+    assert resp.status_code == 400
+    assert "error" in resp.get_json()
+
+
+def test_concurrency_safe_and_idempotent_booking(app_and_client):
+    app, client = app_and_client
+    future_date = (date.today() + timedelta(days=7)).isoformat()
+
+    # Create a second patient
+    client.post(
+        "/register/patient",
+        data={
+            "name": "Patient Two",
+            "email": "patient2@eyecare.com",
+            "password": "PatientTwo123!",
+        },
+    )
+    client.get("/logout")
+
+    # Patient 1 logs in and books slot with idempotency key
+    client.post(
+        "/login",
+        data={"email": "patient@eyecare.com", "password": "TestPatientPass123!"},
+    )
+    r1 = client.post(
+        "/patient/book/1",
+        data={
+            "procedure_id": "1",
+            "appt_date": future_date,
+            "idempotency_key": "idem-slot-1",
+            "notes": "First request",
+        },
+        follow_redirects=False,
+    )
+    assert r1.status_code == 302
+
+    # Repeated submission with same idempotency_key must not duplicate
+    r_dup = client.post(
+        "/patient/book/1",
+        data={
+            "procedure_id": "1",
+            "appt_date": future_date,
+            "idempotency_key": "idem-slot-1",
+            "notes": "Retry request",
+        },
+        follow_redirects=False,
+    )
+    assert r_dup.status_code == 302
+
+    with app.app_context():
+        assert Appointment.query.count() == 1
+        appt_id = Appointment.query.first().id
+
+    client.get("/logout")
+
+    # Patient 2 attempting to book the exact same slot must be blocked
+    client.post(
+        "/login",
+        data={"email": "patient2@eyecare.com", "password": "PatientTwo123!"},
+    )
+    r2 = client.post(
+        "/patient/book/1",
+        data={
+            "procedure_id": "1",
+            "appt_date": future_date,
+            "idempotency_key": "idem-slot-2",
+            "notes": "Competing booking",
+        },
+        follow_redirects=False,
+    )
+    assert r2.status_code == 302
+    with app.app_context():
+        assert Appointment.query.count() == 1
+
+    # Patient 1 cancels -> slot is freed -> Patient 2 can now book it
+    client.get("/logout")
+    client.post(
+        "/login",
+        data={"email": "patient@eyecare.com", "password": "TestPatientPass123!"},
+    )
+    client.post(f"/patient/appointments/{appt_id}/cancel", follow_redirects=False)
+    client.get("/logout")
+
+    client.post(
+        "/login",
+        data={"email": "patient2@eyecare.com", "password": "PatientTwo123!"},
+    )
+    r3 = client.post(
+        "/patient/book/1",
+        data={
+            "procedure_id": "1",
+            "appt_date": future_date,
+            "idempotency_key": "idem-slot-3",
+        },
+        follow_redirects=False,
+    )
+    assert r3.status_code == 302
+    with app.app_context():
+        assert Appointment.query.count() == 2
+
+
+def test_patient_cannot_access_other_patient_scan(app_and_client):
+    app, client = app_and_client
+    with app.app_context():
+        p1 = User.query.filter_by(email="patient@eyecare.com").first().patient
+        scan = Scan(
+            patient_id=p1.id,
+            scan_type="dr",
+            image_path="missing.png",
+            predicted_grade=0,
+            predicted_label="No DR",
+            confidence=0.9,
+        )
+        db.session.add(scan)
+        db.session.commit()
+        scan_id = scan.id
+
+    client.post(
+        "/register/patient",
+        data={
+            "name": "Patient Two",
+            "email": "patient2@eyecare.com",
+            "password": "PatientTwo123!",
+        },
+    )
+    assert client.get(f"/patient/scan/{scan_id}").status_code == 403
+    assert client.get(f"/patient/scan/{scan_id}/pdf").status_code == 403
 
 
 def test_predict_dr_returns_expected_dict(tmp_path):

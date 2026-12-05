@@ -1,8 +1,10 @@
 import os
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from flask import Blueprint, render_template, redirect, url_for, flash, request, abort, current_app, send_file
 from flask_login import login_required, current_user
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import joinedload
 from werkzeug.utils import secure_filename
 from routes.auth import role_required
 from models import db, User, Patient, Hospital, Procedure, HospitalProcedure, Scan, ScanMedia, Appointment
@@ -22,7 +24,13 @@ def dashboard():
     upcoming_appts = []
     if patient:
         recent_scans = Scan.query.filter_by(patient_id=patient.id).order_by(Scan.created_at.desc()).limit(5).all()
-        upcoming_appts = Appointment.query.filter_by(patient_id=patient.id).order_by(Appointment.appt_date.asc()).all()
+        upcoming_appts = (
+            Appointment.query.filter_by(patient_id=patient.id)
+            .options(joinedload(Appointment.hospital), joinedload(Appointment.procedure))
+            .order_by(Appointment.appt_date.asc())
+            .limit(10)
+            .all()
+        )
 
     return render_template(
         "patient/dashboard.html",
@@ -168,7 +176,9 @@ def download_pdf(scan_id):
 @patient_bp.route("/book/<int:hospital_id>", methods=["GET", "POST"])
 @role_required("patient")
 def book_appointment(hospital_id):
-    hospital = Hospital.query.get_or_404(hospital_id)
+    hospital = db.session.get(Hospital, hospital_id)
+    if not hospital:
+        abort(404)
     if hospital.approved != 1:
         flash("Cannot book an appointment with an unapproved hospital.", "warning")
         return redirect(url_for("main.hospitals"))
@@ -179,9 +189,26 @@ def book_appointment(hospital_id):
         appt_date_str = request.form.get("appt_date", "").strip()
         scan_id = request.form.get("scan_id", type=int)
         notes = request.form.get("notes", "").strip()
+        idempotency_key = (request.form.get("idempotency_key") or request.headers.get("X-Idempotency-Key") or "").strip() or None
 
         if not procedure_id or not appt_date_str:
             flash("Procedure and date are required.", "danger")
+            return redirect(request.url)
+
+        # Idempotency check: prevent duplicate booking from double-submit or retry
+        if idempotency_key:
+            existing_idem = Appointment.query.filter_by(idempotency_key=idempotency_key).first()
+            if existing_idem:
+                if existing_idem.patient_id == patient.id:
+                    flash("Appointment request already submitted.", "info")
+                    return redirect(url_for("patient.appointments"))
+                flash("Invalid duplicate request token.", "danger")
+                return redirect(request.url)
+
+        # Verify hospital actually offers the selected procedure
+        offered = HospitalProcedure.query.filter_by(hospital_id=hospital.id, procedure_id=procedure_id).first()
+        if not offered:
+            flash("Selected procedure is not offered by this hospital.", "danger")
             return redirect(request.url)
 
         # Server-side validation: future-date rule
@@ -191,7 +218,7 @@ def book_appointment(hospital_id):
             flash("Invalid date format.", "danger")
             return redirect(request.url)
 
-        if appt_date <= datetime.utcnow().date():
+        if appt_date <= datetime.now(timezone.utc).date():
             flash("Appointment date must be in the future.", "danger")
             return redirect(request.url)
 
@@ -201,6 +228,7 @@ def book_appointment(hospital_id):
             if not s:
                 scan_id = None
 
+        slot_key = f"{hospital.id}:{procedure_id}:{appt_date.isoformat()}"
         new_appt = Appointment(
             patient_id=patient.id,
             hospital_id=hospital.id,
@@ -208,15 +236,30 @@ def book_appointment(hospital_id):
             scan_id=scan_id,
             appt_date=appt_date,
             notes=notes,
-            status="pending"
+            status="pending",
+            idempotency_key=idempotency_key,
+            active_slot_key=slot_key,
         )
-        db.session.add(new_appt)
-        db.session.commit()
+        try:
+            db.session.add(new_appt)
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            if idempotency_key and Appointment.query.filter_by(idempotency_key=idempotency_key, patient_id=patient.id).first():
+                flash("Appointment request already submitted.", "info")
+                return redirect(url_for("patient.appointments"))
+            flash("This procedure slot for the selected date is already booked. Please choose another date.", "warning")
+            return redirect(request.url)
 
         flash(f"Appointment request submitted to {hospital.name}. Awaiting hospital confirmation.", "success")
         return redirect(url_for("patient.appointments"))
 
-    procedures_offered = HospitalProcedure.query.filter_by(hospital_id=hospital.id).join(Procedure).all()
+    procedures_offered = (
+        HospitalProcedure.query.filter_by(hospital_id=hospital.id)
+        .options(joinedload(HospitalProcedure.procedure))
+        .join(Procedure)
+        .all()
+    )
     patient_scans = Scan.query.filter_by(patient_id=patient.id).order_by(Scan.created_at.desc()).all()
     preselected_proc = request.args.get("procedure", type=int)
     preselected_scan = request.args.get("scan_id", type=int)
@@ -227,7 +270,8 @@ def book_appointment(hospital_id):
         procedures=procedures_offered,
         scans=patient_scans,
         preselected_proc=preselected_proc,
-        preselected_scan=preselected_scan
+        preselected_scan=preselected_scan,
+        idempotency_key=uuid.uuid4().hex,
     )
 
 
@@ -235,7 +279,14 @@ def book_appointment(hospital_id):
 @role_required("patient")
 def appointments():
     patient = current_user.patient
-    appts = Appointment.query.filter_by(patient_id=patient.id).order_by(Appointment.appt_date.desc()).all() if patient else []
+    appts = (
+        Appointment.query.filter_by(patient_id=patient.id)
+        .options(joinedload(Appointment.hospital), joinedload(Appointment.procedure), joinedload(Appointment.scan))
+        .order_by(Appointment.appt_date.desc())
+        .all()
+        if patient
+        else []
+    )
     return render_template("patient/appointments.html", appointments=appts)
 
 
@@ -250,6 +301,7 @@ def cancel_appointment(appointment_id):
         flash("Only pending appointments can be cancelled.", "warning")
         return redirect(url_for("patient.appointments"))
     appt.status = "cancelled"
+    appt.active_slot_key = None
     db.session.commit()
     flash("Appointment cancelled successfully.", "info")
     return redirect(url_for("patient.appointments"))

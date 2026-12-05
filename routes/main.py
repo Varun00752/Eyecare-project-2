@@ -1,5 +1,6 @@
 import os
 from flask import Blueprint, render_template, request, abort, Response
+from sqlalchemy.orm import selectinload, joinedload
 from models import db, Hospital, Procedure, HospitalProcedure
 
 main_bp = Blueprint("main", __name__)
@@ -17,7 +18,13 @@ def _site_base_url():
 
 @main_bp.route("/")
 def index():
-    featured_hospitals = Hospital.query.filter_by(approved=1).order_by(Hospital.id.asc()).limit(3).all()
+    featured_hospitals = (
+        Hospital.query.filter_by(approved=1)
+        .options(selectinload(Hospital.hospital_procedures))
+        .order_by(Hospital.id.asc())
+        .limit(3)
+        .all()
+    )
     return render_template("index.html", featured_hospitals=featured_hospitals)
 
 
@@ -26,8 +33,10 @@ def hospitals():
     city = request.args.get("city", "").strip()
     procedure_id = request.args.get("procedure", type=int)
 
-    # Only show approved hospitals
-    query = Hospital.query.filter_by(approved=1)
+    # Only show approved hospitals (eager-load procedures to avoid N+1 queries)
+    query = Hospital.query.filter_by(approved=1).options(
+        selectinload(Hospital.hospital_procedures).joinedload(HospitalProcedure.procedure)
+    )
 
     if city:
         query = query.filter(Hospital.city.ilike(f"%{city}%"))
@@ -61,7 +70,13 @@ def hospital_detail(hospital_id):
             abort(404)
 
     # Fetch procedures offered by this hospital
-    procedures_offered = HospitalProcedure.query.filter_by(hospital_id=hospital.id).join(Procedure).order_by(Procedure.name).all()
+    procedures_offered = (
+        HospitalProcedure.query.filter_by(hospital_id=hospital.id)
+        .options(joinedload(HospitalProcedure.procedure))
+        .join(Procedure)
+        .order_by(Procedure.name)
+        .all()
+    )
 
     return render_template(
         "hospital_detail.html",
@@ -84,9 +99,13 @@ def compare():
     if procedure_id:
         selected_procedure_obj = Procedure.query.get(procedure_id)
         # Query only approved hospitals offering this procedure
-        query = HospitalProcedure.query.join(Hospital).filter(
-            Hospital.approved == 1,
-            HospitalProcedure.procedure_id == procedure_id
+        query = (
+            HospitalProcedure.query.join(Hospital)
+            .options(joinedload(HospitalProcedure.hospital), joinedload(HospitalProcedure.procedure))
+            .filter(
+                Hospital.approved == 1,
+                HospitalProcedure.procedure_id == procedure_id
+            )
         )
 
         if city:

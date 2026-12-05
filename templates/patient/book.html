@@ -12,6 +12,7 @@
         </div>
 
         <form method="POST" action="{{ url_for('patient.book_appointment', hospital_id=hospital.id) }}">
+          <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
           <div class="mb-3">
             <label for="procedure_id" class="form-label ed-field-label">Eye Procedure *</label>
             <select class="form-select" id="procedure_id" name="procedure_id" required>

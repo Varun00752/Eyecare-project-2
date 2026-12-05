@@ -1,12 +1,44 @@
 import os
 import re
+import time
 import uuid
+from collections import defaultdict, deque
 from flask import Blueprint, request, jsonify, current_app, url_for
 from flask_login import current_user
-from models import db, User, Patient, Hospital, Procedure, HospitalProcedure, Scan, Appointment
+from sqlalchemy import func
+from sqlalchemy.orm import selectinload, joinedload
+from models import db, User, Patient, Hospital, Procedure, HospitalProcedure, Scan, ScanMedia, Appointment
 from ml.predict import predict_dr, GRADE_ADVICE, LABELS
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
+
+# Lightweight in-process sliding-window rate limiter (no external Redis needed)
+_RATE_BUCKETS = defaultdict(deque)
+
+
+def _is_rate_limited(bucket_key, limit=20, window_seconds=60):
+    if current_app.config.get("TESTING"):
+        return False
+    now = time.monotonic()
+    q = _RATE_BUCKETS[bucket_key]
+    while q and (now - q[0]) > window_seconds:
+        q.popleft()
+    if len(q) >= limit:
+        return True
+    q.append(now)
+    return False
+
+
+def _save_scan_media(filename, filepath, ext, heatmap_filename):
+    mime = "image/png" if ext == "png" else "image/jpeg"
+    if os.path.exists(filepath):
+        with open(filepath, "rb") as f:
+            db.session.add(ScanMedia(filename=filename, mimetype=mime, data=f.read()))
+    if heatmap_filename:
+        heatmap_full = os.path.join(current_app.config["HEATMAP_FOLDER"], heatmap_filename)
+        if os.path.exists(heatmap_full):
+            with open(heatmap_full, "rb") as f:
+                db.session.add(ScanMedia(filename=heatmap_filename, mimetype="image/png", data=f.read()))
 
 def allowed_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in current_app.config["ALLOWED_EXTENSIONS"]
@@ -16,6 +48,9 @@ def api_predict():
     # Only logged-in patient
     if not current_user.is_authenticated or current_user.role != "patient":
         return jsonify({"error": "Unauthorized. Patient login required."}), 401
+
+    if _is_rate_limited(f"predict:{current_user.id}", limit=15, window_seconds=60):
+        return jsonify({"error": "Rate limit exceeded. Please wait a minute before uploading again."}), 429
 
     if "image" not in request.files:
         return jsonify({"error": "No image file provided in request."}), 400
@@ -56,9 +91,11 @@ def api_predict():
         heatmap_path=prediction["heatmap_path"],
         predicted_grade=prediction["grade"],
         predicted_label=prediction["label"],
-        confidence=prediction["confidence"]
+        confidence=prediction["confidence"],
+        is_demo=prediction.get("demo", False),
     )
     db.session.add(scan)
+    _save_scan_media(unique_filename, save_path, ext, prediction.get("heatmap_path"))
     db.session.commit()
 
     return jsonify({
@@ -76,8 +113,10 @@ def api_hospitals():
     city = request.args.get("city", "").strip()
     procedure_id = request.args.get("procedure", type=int)
 
-    # Only approved hospitals
-    query = Hospital.query.filter_by(approved=1)
+    # Only approved hospitals (eager-load procedures)
+    query = Hospital.query.filter_by(approved=1).options(
+        selectinload(Hospital.hospital_procedures).joinedload(HospitalProcedure.procedure)
+    )
     if city:
         query = query.filter(Hospital.city.ilike(f"%{city}%"))
 
@@ -114,10 +153,15 @@ def api_stats():
         return jsonify({"error": "Admin access required."}), 403
 
     grade_counts = {0: 0, 1: 0, 2: 0, 3: 0, 4: 0}
-    scans = Scan.query.filter_by(scan_type="dr").all()
-    for s in scans:
-        if s.predicted_grade in grade_counts:
-            grade_counts[s.predicted_grade] += 1
+    grouped = (
+        db.session.query(Scan.predicted_grade, func.count(Scan.id))
+        .filter(Scan.scan_type == "dr")
+        .group_by(Scan.predicted_grade)
+        .all()
+    )
+    for grade, count in grouped:
+        if grade in grade_counts:
+            grade_counts[grade] = count
 
     return jsonify({
         "total_users": User.query.count(),
@@ -203,9 +247,20 @@ def api_chat():
 
     # 1. Handle direct retinal image upload inside chat
     if uploaded_file and uploaded_file.filename:
+        if _is_rate_limited(f"chat_img:{request.remote_addr or 'anon'}", limit=15, window_seconds=60):
+            return jsonify({"reply": "Too many image uploads in a short time. Please wait a minute."}), 429
+
         if not allowed_file(uploaded_file.filename):
             return jsonify({
                 "reply": "Please upload a valid retinal fundus image in **PNG, JPG, or JPEG** format (under 10 MB)."
+            })
+
+        uploaded_file.seek(0, os.SEEK_END)
+        file_size = uploaded_file.tell()
+        uploaded_file.seek(0)
+        if file_size > current_app.config["MAX_CONTENT_LENGTH"]:
+            return jsonify({
+                "reply": "Image exceeds the **10 MB** limit. Please upload a smaller retinal fundus image."
             })
 
         ext = uploaded_file.filename.rsplit(".", 1)[1].lower()
@@ -235,8 +290,10 @@ def api_chat():
                     predicted_grade=grade,
                     predicted_label=label,
                     confidence=prediction["confidence"],
+                    is_demo=prediction.get("demo", False),
                 )
                 db.session.add(scan)
+                _save_scan_media(unique_filename, save_path, ext, prediction.get("heatmap_path"))
                 db.session.commit()
                 actions.insert(0, {"label": "View Full Scan & PDF", "url": url_for("patient.scan_result", scan_id=scan.id)})
 

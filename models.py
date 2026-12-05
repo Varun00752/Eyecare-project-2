@@ -1,9 +1,13 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
 
 db = SQLAlchemy()
+
+
+def _utcnow():
+    return datetime.now(timezone.utc)
 
 class User(UserMixin, db.Model):
     __tablename__ = "users"
@@ -13,7 +17,7 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(120), unique=True, nullable=False, index=True)
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False)  # 'patient', 'hospital', 'admin'
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=_utcnow)
 
     # Relationships
     patient = db.relationship("Patient", backref="user", uselist=False, cascade="all, delete-orphan")
@@ -51,7 +55,7 @@ class Hospital(db.Model):
     address = db.Column(db.String(255))
     phone = db.Column(db.String(30))
     description = db.Column(db.Text)
-    approved = db.Column(db.Integer, default=0)  # 0 pending, 1 approved, 2 rejected
+    approved = db.Column(db.Integer, default=0, index=True)  # 0 pending, 1 approved, 2 rejected
 
     # Relationships
     hospital_procedures = db.relationship("HospitalProcedure", backref="hospital", lazy=True, cascade="all, delete-orphan")
@@ -75,13 +79,14 @@ class HospitalProcedure(db.Model):
     __tablename__ = "hospital_procedures"
 
     id = db.Column(db.Integer, primary_key=True)
-    hospital_id = db.Column(db.Integer, db.ForeignKey("hospitals.id"), nullable=False)
-    procedure_id = db.Column(db.Integer, db.ForeignKey("procedures.id"), nullable=False)
+    hospital_id = db.Column(db.Integer, db.ForeignKey("hospitals.id"), nullable=False, index=True)
+    procedure_id = db.Column(db.Integer, db.ForeignKey("procedures.id"), nullable=False, index=True)
     price_min = db.Column(db.Integer, nullable=False)  # in INR
     price_max = db.Column(db.Integer, nullable=False)  # in INR
 
     __table_args__ = (
         db.UniqueConstraint("hospital_id", "procedure_id", name="uq_hospital_procedure"),
+        db.CheckConstraint("price_min >= 0 AND price_max >= price_min", name="ck_price_range_valid"),
     )
 
 
@@ -89,15 +94,15 @@ class Scan(db.Model):
     __tablename__ = "scans"
 
     id = db.Column(db.Integer, primary_key=True)
-    patient_id = db.Column(db.Integer, db.ForeignKey("patients.id"), nullable=False)
-    scan_type = db.Column(db.String(20), nullable=False, default="dr")  # 'dr' or 'infection'
+    patient_id = db.Column(db.Integer, db.ForeignKey("patients.id"), nullable=False, index=True)
+    scan_type = db.Column(db.String(20), nullable=False, default="dr", index=True)  # 'dr' or 'infection'
     image_path = db.Column(db.String(255), nullable=False)
     heatmap_path = db.Column(db.String(255))
-    predicted_grade = db.Column(db.Integer)  # 0-4 for dr; 0/1 for infection
+    predicted_grade = db.Column(db.Integer, index=True)  # 0-4 for dr; 0/1 for infection
     predicted_label = db.Column(db.String(100))
     confidence = db.Column(db.Float)
     is_demo = db.Column(db.Boolean, default=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=_utcnow, index=True)
 
     # Relationships
     appointments = db.relationship("Appointment", backref="scan", lazy=True)
@@ -110,17 +115,19 @@ class ScanMedia(db.Model):
     filename = db.Column(db.String(255), unique=True, nullable=False, index=True)
     mimetype = db.Column(db.String(64), nullable=False, default="image/png")
     data = db.Column(db.LargeBinary, nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=_utcnow)
 
 
 class Appointment(db.Model):
     __tablename__ = "appointments"
 
     id = db.Column(db.Integer, primary_key=True)
-    patient_id = db.Column(db.Integer, db.ForeignKey("patients.id"), nullable=False)
-    hospital_id = db.Column(db.Integer, db.ForeignKey("hospitals.id"), nullable=False)
-    procedure_id = db.Column(db.Integer, db.ForeignKey("procedures.id"), nullable=False)
+    patient_id = db.Column(db.Integer, db.ForeignKey("patients.id"), nullable=False, index=True)
+    hospital_id = db.Column(db.Integer, db.ForeignKey("hospitals.id"), nullable=False, index=True)
+    procedure_id = db.Column(db.Integer, db.ForeignKey("procedures.id"), nullable=False, index=True)
     scan_id = db.Column(db.Integer, db.ForeignKey("scans.id"), nullable=True)
-    appt_date = db.Column(db.Date, nullable=False)
+    appt_date = db.Column(db.Date, nullable=False, index=True)
     notes = db.Column(db.Text)
-    status = db.Column(db.String(20), default="pending")  # pending / accepted / rejected / cancelled
+    status = db.Column(db.String(20), default="pending", index=True)  # pending / accepted / rejected / cancelled
+    idempotency_key = db.Column(db.String(64), unique=True, nullable=True, index=True)
+    active_slot_key = db.Column(db.String(128), unique=True, nullable=True, index=True)

@@ -1,6 +1,10 @@
 import os
-from flask import Flask, render_template, flash, redirect, request, send_from_directory
+import uuid
+import logging
+import time
+from flask import Flask, render_template, flash, redirect, request, send_from_directory, jsonify, g
 from flask_login import LoginManager
+from sqlalchemy import inspect, text
 from config import Config
 from models import db, User
 
@@ -11,7 +15,36 @@ login_manager.login_message_category = "warning"
 
 @login_manager.user_loader
 def load_user(user_id):
-    return User.query.get(int(user_id))
+    return db.session.get(User, int(user_id))
+
+
+def _ensure_schema_updates():
+    """Safely add new columns/indexes to existing SQLite or PostgreSQL tables without data loss."""
+    inspector = inspect(db.engine)
+    if "appointments" in inspector.get_table_names():
+        existing_cols = {col["name"] for col in inspector.get_columns("appointments")}
+        statements = []
+        if "idempotency_key" not in existing_cols:
+            statements.append("ALTER TABLE appointments ADD COLUMN idempotency_key VARCHAR(64)")
+        if "active_slot_key" not in existing_cols:
+            statements.append("ALTER TABLE appointments ADD COLUMN active_slot_key VARCHAR(128)")
+        statements.extend([
+            "CREATE UNIQUE INDEX IF NOT EXISTS ix_appointments_idempotency_key ON appointments (idempotency_key)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS ix_appointments_active_slot_key ON appointments (active_slot_key)",
+            "CREATE INDEX IF NOT EXISTS ix_appointments_patient_id ON appointments (patient_id)",
+            "CREATE INDEX IF NOT EXISTS ix_appointments_hospital_id ON appointments (hospital_id)",
+            "CREATE INDEX IF NOT EXISTS ix_appointments_status ON appointments (status)",
+            "CREATE INDEX IF NOT EXISTS ix_appointments_appt_date ON appointments (appt_date)",
+            "CREATE INDEX IF NOT EXISTS ix_scans_patient_id ON scans (patient_id)",
+            "CREATE INDEX IF NOT EXISTS ix_scans_created_at ON scans (created_at)",
+            "CREATE INDEX IF NOT EXISTS ix_hospitals_approved ON hospitals (approved)",
+        ])
+        for stmt in statements:
+            try:
+                db.session.execute(text(stmt))
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
 
 
 def create_app(config_class=Config):
@@ -41,6 +74,32 @@ def create_app(config_class=Config):
     app.register_blueprint(hospital_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(api_bp)
+
+    # Configure lightweight application logging
+    if not app.logger.handlers:
+        logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+
+    @app.before_request
+    def _attach_request_id():
+        g.request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
+        g.request_start = time.monotonic()
+
+    @app.after_request
+    def _add_security_and_trace_headers(response):
+        response.headers.setdefault("X-Request-ID", getattr(g, "request_id", ""))
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        return response
+
+    @app.route("/health")
+    def health_check():
+        """Lightweight application and database health endpoint."""
+        try:
+            db.session.execute(text("SELECT 1"))
+            return jsonify({"status": "ok", "database": "connected"}), 200
+        except Exception as e:
+            app.logger.error(f"[{getattr(g, 'request_id', '-')}] Health check failed: {e}")
+            return jsonify({"status": "degraded", "database": "error"}), 503
 
     # Custom media routes to serve runtime uploads / heatmaps / reports
     # (Uses /media/... so Flask's built-in /static/ handler does not intercept /tmp files on Vercel,
@@ -92,14 +151,15 @@ def create_app(config_class=Config):
     # Ensure database schema is created and auto-seed if empty
     with app.app_context():
         db.create_all()
+        _ensure_schema_updates()
         try:
             from models import User
             if User.query.first() is None:
                 from seed import populate_seed_data
                 populate_seed_data()
-                print("[EyeCare AI] Database initialized & seeded with default hospitals and procedures.")
+                app.logger.info("[EyeCare AI] Database initialized & seeded with default hospitals and procedures.")
         except Exception as e:
-            print(f"[EyeCare AI] Auto-seed status: {e}")
+            app.logger.warning(f"[EyeCare AI] Auto-seed status: {e}")
 
     return app
 

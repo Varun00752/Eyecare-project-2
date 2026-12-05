@@ -1,5 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request, abort
 from flask_login import login_required, current_user
+from sqlalchemy import func
+from sqlalchemy.orm import joinedload, selectinload
 from routes.auth import role_required
 from models import db, User, Patient, Hospital, Procedure, HospitalProcedure, Scan, Appointment
 
@@ -17,10 +19,15 @@ def dashboard():
     total_appointments = Appointment.query.count()
 
     grade_counts = {0: 0, 1: 0, 2: 0, 3: 0, 4: 0}
-    scans = Scan.query.filter_by(scan_type="dr").all()
-    for s in scans:
-        if s.predicted_grade in grade_counts:
-            grade_counts[s.predicted_grade] += 1
+    grouped = (
+        db.session.query(Scan.predicted_grade, func.count(Scan.id))
+        .filter(Scan.scan_type == "dr")
+        .group_by(Scan.predicted_grade)
+        .all()
+    )
+    for grade, count in grouped:
+        if grade in grade_counts:
+            grade_counts[grade] = count
 
     return render_template(
         "admin/dashboard.html",
@@ -38,9 +45,24 @@ def dashboard():
 @admin_bp.route("/hospitals")
 @role_required("admin")
 def hospitals():
-    pending_hospitals = Hospital.query.filter_by(approved=0).order_by(Hospital.id.desc()).all()
-    approved_hospitals = Hospital.query.filter_by(approved=1).order_by(Hospital.name).all()
-    rejected_hospitals = Hospital.query.filter_by(approved=2).order_by(Hospital.id.desc()).all()
+    pending_hospitals = (
+        Hospital.query.filter_by(approved=0)
+        .options(joinedload(Hospital.user))
+        .order_by(Hospital.id.desc())
+        .all()
+    )
+    approved_hospitals = (
+        Hospital.query.filter_by(approved=1)
+        .options(selectinload(Hospital.hospital_procedures))
+        .order_by(Hospital.name)
+        .all()
+    )
+    rejected_hospitals = (
+        Hospital.query.filter_by(approved=2)
+        .options(joinedload(Hospital.user))
+        .order_by(Hospital.id.desc())
+        .all()
+    )
 
     return render_template(
         "admin/hospitals.html",

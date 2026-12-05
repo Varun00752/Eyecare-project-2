@@ -1,7 +1,8 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request, abort
 from flask_login import login_required, current_user
+from sqlalchemy.orm import joinedload
 from routes.auth import role_required
-from models import db, Hospital, Procedure, HospitalProcedure, Appointment, Scan
+from models import db, Hospital, Patient, Procedure, HospitalProcedure, Appointment, Scan
 
 hospital_bp = Blueprint("hospital", __name__, url_prefix="/hospital")
 
@@ -13,7 +14,16 @@ def dashboard():
         flash("Hospital profile not associated with this account.", "danger")
         return redirect(url_for("main.index"))
 
-    pending_appts = Appointment.query.filter_by(hospital_id=hospital.id, status="pending").order_by(Appointment.appt_date.asc()).all()
+    pending_appts = (
+        Appointment.query.filter_by(hospital_id=hospital.id, status="pending")
+        .options(
+            joinedload(Appointment.patient).joinedload(Patient.user),
+            joinedload(Appointment.procedure),
+            joinedload(Appointment.scan),
+        )
+        .order_by(Appointment.appt_date.asc())
+        .all()
+    )
     all_appts_count = Appointment.query.filter_by(hospital_id=hospital.id).count()
     procedures_count = HospitalProcedure.query.filter_by(hospital_id=hospital.id).count()
 
@@ -114,7 +124,16 @@ def appointments():
     hospital = current_user.hospital
     if not hospital:
         abort(404)
-    appts = Appointment.query.filter_by(hospital_id=hospital.id).order_by(Appointment.appt_date.desc()).all()
+    appts = (
+        Appointment.query.filter_by(hospital_id=hospital.id)
+        .options(
+            joinedload(Appointment.patient).joinedload(Patient.user),
+            joinedload(Appointment.procedure),
+            joinedload(Appointment.scan),
+        )
+        .order_by(Appointment.appt_date.desc())
+        .all()
+    )
     return render_template("hospital/appointments.html", appointments=appts, hospital=hospital)
 
 
@@ -131,6 +150,7 @@ def update_appointment(appointment_id, action):
         flash("Appointment has been accepted.", "success")
     elif action == "reject":
         appt.status = "rejected"
+        appt.active_slot_key = None
         flash("Appointment has been rejected.", "info")
     db.session.commit()
     return redirect(url_for("hospital.appointments"))
