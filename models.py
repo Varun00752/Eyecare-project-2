@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timezone
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
@@ -101,8 +102,22 @@ class Scan(db.Model):
     predicted_grade = db.Column(db.Integer, index=True)  # 0-4 for dr; 0/1 for infection
     predicted_label = db.Column(db.String(100))
     confidence = db.Column(db.Float)
+    probs_json = db.Column(db.Text, nullable=True)
     is_demo = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=_utcnow, index=True)
+
+    @property
+    def probs_list(self):
+        """Parse stored 5-class probability list cleanly, returning [] if unavailable."""
+        if not self.probs_json:
+            return []
+        try:
+            data = json.loads(self.probs_json)
+            if isinstance(data, list):
+                return [float(x) for x in data]
+        except Exception:
+            pass
+        return []
 
     # Relationships
     appointments = db.relationship("Appointment", backref="scan", lazy=True)

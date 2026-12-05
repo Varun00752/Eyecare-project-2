@@ -223,4 +223,33 @@ def test_predict_dr_returns_expected_dict(tmp_path):
     assert 0 <= result["grade"] <= 4
     assert 0.0 <= result["confidence"] <= 1.0
     assert len(result["probs"]) == 5
+    assert abs(sum(result["probs"]) - 1.0) < 0.02
     assert os.path.exists(tmp_path / result["heatmap_path"])
+
+
+def test_api_predict_persists_probs_and_renders_report(app_and_client, tmp_path):
+    app, client = app_and_client
+    app.config["UPLOAD_FOLDER"] = str(tmp_path / "uploads")
+    app.config["HEATMAP_FOLDER"] = str(tmp_path / "heatmaps")
+    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+    os.makedirs(app.config["HEATMAP_FOLDER"], exist_ok=True)
+
+    client.post(
+        "/login",
+        data={"email": "patient@eyecare.com", "password": "TestPatientPass123!"},
+    )
+    sample_img = os.path.join(os.path.dirname(__file__), "..", "test_assets", "retina_normal.png")
+    with open(os.path.abspath(sample_img), "rb") as f:
+        resp = client.post(
+            "/api/predict",
+            data={"image": (f, "retina_normal.png")},
+            content_type="multipart/form-data",
+        )
+    assert resp.status_code == 200
+    payload = resp.get_json()
+    assert len(payload["probs"]) == 5
+    scan_id = payload["scan_id"]
+
+    report_resp = client.get(f"/patient/scan/{scan_id}")
+    assert report_resp.status_code == 200
+    assert b"5-Stage Probability Distribution" in report_resp.data

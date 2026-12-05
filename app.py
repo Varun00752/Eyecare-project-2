@@ -21,9 +21,11 @@ def load_user(user_id):
 def _ensure_schema_updates():
     """Safely add new columns/indexes to existing SQLite or PostgreSQL tables without data loss."""
     inspector = inspect(db.engine)
-    if "appointments" in inspector.get_table_names():
+    table_names = set(inspector.get_table_names())
+    statements = []
+
+    if "appointments" in table_names:
         existing_cols = {col["name"] for col in inspector.get_columns("appointments")}
-        statements = []
         if "idempotency_key" not in existing_cols:
             statements.append("ALTER TABLE appointments ADD COLUMN idempotency_key VARCHAR(64)")
         if "active_slot_key" not in existing_cols:
@@ -39,12 +41,18 @@ def _ensure_schema_updates():
             "CREATE INDEX IF NOT EXISTS ix_scans_created_at ON scans (created_at)",
             "CREATE INDEX IF NOT EXISTS ix_hospitals_approved ON hospitals (approved)",
         ])
-        for stmt in statements:
-            try:
-                db.session.execute(text(stmt))
-                db.session.commit()
-            except Exception:
-                db.session.rollback()
+
+    if "scans" in table_names:
+        scan_cols = {col["name"] for col in inspector.get_columns("scans")}
+        if "probs_json" not in scan_cols:
+            statements.append("ALTER TABLE scans ADD COLUMN probs_json TEXT")
+
+    for stmt in statements:
+        try:
+            db.session.execute(text(stmt))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
 
 
 def create_app(config_class=Config):

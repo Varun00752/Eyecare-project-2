@@ -1,3 +1,4 @@
+import json
 import os
 import uuid
 from datetime import datetime, timezone
@@ -8,7 +9,7 @@ from sqlalchemy.orm import joinedload
 from werkzeug.utils import secure_filename
 from routes.auth import role_required
 from models import db, User, Patient, Hospital, Procedure, HospitalProcedure, Scan, ScanMedia, Appointment
-from ml.predict import predict_dr, GRADE_ADVICE
+from ml.predict import predict_dr, GRADE_ADVICE, LABELS
 
 patient_bp = Blueprint("patient", __name__, url_prefix="/patient")
 
@@ -95,6 +96,7 @@ def scan_new():
             predicted_grade=prediction["grade"],
             predicted_label=prediction["label"],
             confidence=prediction["confidence"],
+            probs_json=json.dumps(prediction.get("probs", [])),
             is_demo=prediction.get("demo", False)
         )
         db.session.add(scan)
@@ -148,6 +150,8 @@ def scan_result(scan_id):
         "patient/scan_result.html",
         scan=scan,
         advice=advice,
+        probs=scan.probs_list,
+        labels=LABELS,
         recommended_hospitals=recommended_hospitals,
         is_demo=getattr(scan, "is_demo", False),
         is_hospital_view=False

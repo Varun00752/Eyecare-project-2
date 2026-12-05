@@ -98,6 +98,33 @@
             </div>
           </div>
 
+          {% if probs and probs|length == 5 %}
+          <div class="pt-3 mb-3 border-top" style="border-color: var(--theatre-border) !important;">
+            <div class="ed-eyebrow ed-eyebrow--light mb-2">5-Stage Probability Distribution</div>
+            <div class="d-flex flex-column gap-2">
+              {% set grade_names = labels if labels else ["No DR", "Mild", "Moderate", "Severe", "Proliferative DR"] %}
+              {% for p in probs %}
+                {% set pct = (p * 100) %}
+                <div>
+                  <div class="d-flex justify-content-between small mb-1">
+                    <span class="{% if loop.index0 == scan.predicted_grade %}text-white fw-semibold{% else %}ed-theatre-muted{% endif %}">
+                      Grade {{ loop.index0 }} &middot; {{ grade_names[loop.index0] }}
+                    </span>
+                    <span class="{% if loop.index0 == scan.predicted_grade %}text-white fw-semibold{% else %}ed-theatre-muted{% endif %}">
+                      {{ "%.1f"|format(pct) }}%
+                    </span>
+                  </div>
+                  <div class="progress" style="height: 4px; background: rgba(255,255,255,0.08);">
+                    <div class="progress-bar" role="progressbar"
+                         style="width: {{ pct }}%; background: {% if loop.index0 == scan.predicted_grade %}var(--champagne){% else %}rgba(255,255,255,0.35){% endif %};">
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+
           <div class="pt-3 border-top" style="border-color: var(--theatre-border) !important;">
             <div class="ed-eyebrow ed-eyebrow--light mb-1">
               Recommended Clinical Action

@@ -15,22 +15,26 @@ GRADE_ADVICE = {
 
 _MODEL = None
 _MODEL_LOADED = False
+_FAST_PREDICTOR = None
+_FAST_PREDICTOR_KEY = None
+
 
 def load_model_once():
     """
-    Lazy-load the EfficientNet-B0 model (ml/dr_model.keras).
+    Lazy-load the EfficientNet model (ml/dr_model.keras).
     If missing or load fails, gracefully fall back to demo mode.
     """
-    global _MODEL, _MODEL_LOADED
+    global _MODEL, _MODEL_LOADED, _FAST_PREDICTOR, _FAST_PREDICTOR_KEY
     if _MODEL_LOADED:
         return _MODEL
+
+    _FAST_PREDICTOR = None
+    _FAST_PREDICTOR_KEY = None
 
     model_path = os.path.join(os.path.dirname(__file__), "dr_model.keras")
     if os.path.exists(model_path):
         try:
             import tensorflow as tf
-            # Suppress oneDNN / verbose info
-            os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
             _MODEL = tf.keras.models.load_model(model_path, compile=False)
             print(f"[ML Module] Successfully loaded real model from {model_path}")
         except Exception as e:
@@ -74,7 +78,7 @@ def is_fundus_photo(img):
     center_mean = np.mean(center)
 
     # 1. Red dominance & minimum illumination in center
-    is_red_dominant = (r_mean > 50) and (r_mean > b_mean * 1.25) and (r_mean > g_mean * 0.95)
+    is_red_dominant = (r_mean > 40) and (r_mean > b_mean * 1.25) and (r_mean > g_mean * 0.95)
 
     # 2. Dark border surrounding the circular region
     has_dark_border = (corner_mean < 55) or (center_mean > corner_mean * 1.6 and corner_mean < 90)
@@ -88,6 +92,35 @@ def is_fundus_photo(img):
     red_orange_fraction = np.mean(red_orange_mask)
 
     return bool(is_red_dominant and has_dark_border and (red_orange_fraction >= 0.40))
+
+
+def _assess_image_quality(cropped_img):
+    """Assess non-fatal clinical capture quality issues (resolution, exposure, focus blur)."""
+    warnings = []
+    h, w = cropped_img.shape[:2]
+    if min(h, w) < 200:
+        warnings.append(
+            f"Low-resolution retinal crop ({w}x{h}px); subtle microaneurysms may be harder to detect."
+        )
+
+    gray = cv2.cvtColor(cropped_img, cv2.COLOR_BGR2GRAY)
+    ch0, ch1 = h // 4, max(h // 4 + 1, 3 * h // 4)
+    cw0, cw1 = w // 4, max(w // 4 + 1, 3 * w // 4)
+    center_gray = gray[ch0:ch1, cw0:cw1]
+    center_mean = float(np.mean(center_gray))
+    overexposed_frac = float(np.mean(center_gray >= 245))
+
+    if center_mean < 30.0:
+        warnings.append("Image appears dark or underexposed; re-capture with better illumination.")
+    elif overexposed_frac > 0.30:
+        warnings.append("High glare or overexposure detected; reflections may obscure lesions.")
+
+    sample_gray = cv2.resize(gray, (380, 380), interpolation=cv2.INTER_AREA)
+    lap_var = float(cv2.Laplacian(sample_gray, cv2.CV_64F).var())
+    if lap_var < 12.0:
+        warnings.append("Image appears severely out of focus; capture a sharper fundus photo for best reliability.")
+
+    return " ".join(warnings) if warnings else None
 
 
 def validate_image(path):
@@ -119,10 +152,10 @@ def crop_black_borders(img, tol=10):
     if len(img.shape) == 2:
         mask = img > tol
         return img[np.ix_(mask.any(1), mask.any(0))]
-    
+
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     mask = gray > tol
-    
+
     if not mask.any():
         return img
 
@@ -132,27 +165,48 @@ def crop_black_borders(img, tol=10):
     return check_shape
 
 
+def _square_pad(img):
+    """Center-pad rectangular crops to square so resizing preserves circular retinal anatomy."""
+    h, w = img.shape[:2]
+    if h == w:
+        return img
+    side = max(h, w)
+    padded = np.zeros((side, side, 3), dtype=img.dtype)
+    y0 = (side - h) // 2
+    x0 = (side - w) // 2
+    padded[y0:y0 + h, x0:x0 + w] = img
+    return padded
+
+
+def _prepare_inputs(path, img_size=380):
+    """Return (ben_graham_float32_bgr, natural_resized_uint8_bgr, quality_warning)."""
+    img, _ = validate_image(path)
+    cropped = crop_black_borders(img)
+    warning = _assess_image_quality(cropped)
+    squared = _square_pad(cropped)
+    resized = cv2.resize(squared, (img_size, img_size), interpolation=cv2.INTER_AREA)
+
+    # Ben Graham local color normalization (matches EfficientNetB3 Kaggle training)
+    enhanced_bgr = cv2.addWeighted(
+        resized, 4, cv2.GaussianBlur(resized, (0, 0), img_size / 30), -4, 128
+    )
+    return enhanced_bgr.astype(np.float32), resized, warning
+
+
 def preprocess(path, img_size=380):
     """
     Preprocess fundus image to match EfficientNetB3 training:
-    1. Read and crop black borders
-    2. Resize to 380x380 (or target img_size)
+    1. Validate and crop black borders
+    2. Center square-pad to preserve retinal geometry and resize to 380x380
     3. Apply Ben Graham local color normalization
-    4. Return float32 array with pixel values in 0-255
+    4. Return float32 BGR array with pixel values in 0-255
     """
-    img, warning = validate_image(path)
-    cropped = crop_black_borders(img)
-    resized = cv2.resize(cropped, (img_size, img_size), interpolation=cv2.INTER_AREA)
-
-    # Ben Graham local color normalization (matches Kaggle training)
-    enhanced_bgr = cv2.addWeighted(resized, 4, cv2.GaussianBlur(resized, (0, 0), img_size / 30), -4, 128)
-
-    # Pixel values in 0-255 as required by EfficientNet
-    return enhanced_bgr.astype(np.float32), warning
+    enhanced_bgr, _, warning = _prepare_inputs(path, img_size=img_size)
+    return enhanced_bgr, warning
 
 
 def overlay_heatmap(img_bgr, cam):
-    """Overlay CAM heatmap over preprocessed fundus image."""
+    """Overlay CAM heatmap over a retinal fundus image."""
     cam_resized = cv2.resize(cam, (img_bgr.shape[1], img_bgr.shape[0]))
     cam_normalized = np.uint8(255 * np.clip(cam_resized, 0, 1))
     heatmap_colored = cv2.applyColorMap(cam_normalized, cv2.COLORMAP_JET)
@@ -167,26 +221,98 @@ def generate_demo_gradcam(img_shape, seed_val=42):
     """Generate a simulated Grad-CAM attention heatmap for demo fallback mode."""
     h, w = img_shape[:2]
     np.random.seed(seed_val % 1000)
-    
+
     y, x = np.ogrid[:h, :w]
     center_y, center_x = h // 2 + np.random.randint(-25, 25), w // 2 + np.random.randint(-35, 35)
-    dist_from_center = np.sqrt((x - center_x)**2 + (y - center_y)**2)
-    
-    cam = np.exp(-dist_from_center**2 / (2 * (40 + np.random.randint(10, 30))**2))
-    
+    dist_from_center = np.sqrt((x - center_x) ** 2 + (y - center_y) ** 2)
+
+    cam = np.exp(-dist_from_center ** 2 / (2 * (40 + np.random.randint(10, 30)) ** 2))
+
     for _ in range(3):
         sx = np.random.randint(40, w - 40)
         sy = np.random.randint(40, h - 40)
-        d = np.sqrt((x - sx)**2 + (y - sy)**2)
-        cam += 0.45 * np.exp(-d**2 / (2 * (18 + np.random.randint(5, 15))**2))
-    
+        d = np.sqrt((x - sx) ** 2 + (y - sy) ** 2)
+        cam += 0.45 * np.exp(-d ** 2 / (2 * (18 + np.random.randint(5, 15)) ** 2))
+
     cam = (cam - cam.min()) / (cam.max() - cam.min() + 1e-8)
     return cam.astype(np.float32)
 
 
+def _get_fast_predictor(model, last_conv="top_conv"):
+    """
+    Build and cache a compiled single-pass tf.function that returns
+    (class_probabilities, grad_cam_heatmap, predicted_class) targeting `last_conv`.
+    Eliminates duplicate forward passes during inference + Grad-CAM.
+    """
+    global _FAST_PREDICTOR, _FAST_PREDICTOR_KEY
+    key = (id(model), last_conv)
+    if _FAST_PREDICTOR is not None and _FAST_PREDICTOR_KEY == key:
+        return _FAST_PREDICTOR
+
+    import tensorflow as tf
+
+    nested_backbone = None
+    head_start_idx = None
+    for idx, layer in enumerate(model.layers):
+        if isinstance(layer, tf.keras.Model) and any(sl.name == last_conv for sl in layer.layers):
+            nested_backbone = layer
+            head_start_idx = idx + 1
+            break
+
+    if nested_backbone is not None:
+        conv_layer = nested_backbone.get_layer(last_conv)
+        backbone_multi = tf.keras.models.Model(
+            inputs=nested_backbone.input,
+            outputs=[conv_layer.output, nested_backbone.output],
+        )
+        head_layers = model.layers[head_start_idx:]
+
+        @tf.function
+        def _run(img_batch):
+            with tf.GradientTape() as tape:
+                conv_outputs, bb_out = backbone_multi(img_batch, training=False)
+                tape.watch(conv_outputs)
+                x = bb_out
+                for head_layer in head_layers:
+                    try:
+                        x = head_layer(x, training=False)
+                    except TypeError:
+                        x = head_layer(x)
+                predictions = x
+                pred_class = tf.argmax(predictions[0])
+                loss = predictions[:, pred_class]
+            grads = tape.gradient(loss, conv_outputs)
+            pooled_grads = tf.reduce_mean(grads, axis=(0, 1, 2))
+            heatmap = tf.squeeze(conv_outputs[0] @ pooled_grads[..., tf.newaxis])
+            heatmap = tf.maximum(heatmap, 0.0) / (tf.math.reduce_max(heatmap) + 1e-8)
+            return predictions[0], heatmap, pred_class
+    else:
+        grad_model = tf.keras.models.Model(
+            inputs=model.input,
+            outputs=[model.get_layer(last_conv).output, model.output],
+        )
+
+        @tf.function
+        def _run(img_batch):
+            with tf.GradientTape() as tape:
+                conv_outputs, predictions = grad_model(img_batch, training=False)
+                tape.watch(conv_outputs)
+                pred_class = tf.argmax(predictions[0])
+                loss = predictions[:, pred_class]
+            grads = tape.gradient(loss, conv_outputs)
+            pooled_grads = tf.reduce_mean(grads, axis=(0, 1, 2))
+            heatmap = tf.squeeze(conv_outputs[0] @ pooled_grads[..., tf.newaxis])
+            heatmap = tf.maximum(heatmap, 0.0) / (tf.math.reduce_max(heatmap) + 1e-8)
+            return predictions[0], heatmap, pred_class
+
+    _FAST_PREDICTOR = _run
+    _FAST_PREDICTOR_KEY = key
+    return _FAST_PREDICTOR
+
+
 def grad_cam(model, preprocessed_img, last_conv="top_conv"):
     """
-    Compute Grad-CAM heatmap on the final convolutional feature map using TensorFlow GradientTape.
+    Compute Grad-CAM heatmap on `last_conv` (default `top_conv`) using TensorFlow GradientTape.
     Supports both flat models and nested Functional backbones (e.g. EfficientNetB3).
     """
     if model is None:
@@ -195,45 +321,10 @@ def grad_cam(model, preprocessed_img, last_conv="top_conv"):
     try:
         import tensorflow as tf
         img_rgb = cv2.cvtColor(preprocessed_img, cv2.COLOR_BGR2RGB)
-        img_input = np.expand_dims(img_rgb, axis=0)
-
-        # Check if backbone is a nested Functional model (e.g. efficientnetb3)
-        nested_backbone = None
-        head_start_idx = None
-        for idx, layer in enumerate(model.layers):
-            if isinstance(layer, tf.keras.Model) and any(sl.name == last_conv for sl in layer.layers):
-                nested_backbone = layer
-                head_start_idx = idx + 1
-                break
-
-        with tf.GradientTape() as tape:
-            if nested_backbone is not None:
-                conv_outputs = nested_backbone(img_input, training=False)
-                tape.watch(conv_outputs)
-                x = conv_outputs
-                for head_layer in model.layers[head_start_idx:]:
-                    try:
-                        x = head_layer(x, training=False)
-                    except TypeError:
-                        x = head_layer(x)
-                predictions = x
-            else:
-                grad_model = tf.keras.models.Model(
-                    inputs=model.input,
-                    outputs=[model.get_layer(last_conv).output, model.output]
-                )
-                conv_outputs, predictions = grad_model(img_input)
-
-            pred_class = tf.argmax(predictions[0])
-            loss = predictions[:, pred_class]
-
-        grads = tape.gradient(loss, conv_outputs)
-        pooled_grads = tf.reduce_mean(grads, axis=(0, 1, 2))
-        conv_outputs = conv_outputs[0]
-        heatmap = conv_outputs @ pooled_grads[..., tf.newaxis]
-        heatmap = tf.squeeze(heatmap)
-        heatmap = tf.maximum(heatmap, 0) / (tf.math.reduce_max(heatmap) + 1e-8)
-        return heatmap.numpy(), int(pred_class)
+        img_input = tf.constant(np.expand_dims(img_rgb, axis=0), dtype=tf.float32)
+        runner = _get_fast_predictor(model, last_conv=last_conv)
+        _, heatmap, pred_class = runner(img_input)
+        return heatmap.numpy(), int(pred_class.numpy())
     except Exception as e:
         print(f"[ML Grad-CAM] Real Grad-CAM failed ({e}), generating demo heatmap.")
         return generate_demo_gradcam(preprocessed_img.shape), 0
@@ -242,9 +333,9 @@ def grad_cam(model, preprocessed_img, last_conv="top_conv"):
 def predict_dr(image_path, output_dir=None):
     """
     Run Diabetic Retinopathy prediction on the image at `image_path`.
-    Uses real EfficientNet-B0 model with top_conv Grad-CAM when dr_model.keras is present,
-    or falls back to demo mode if absent.
-    
+    Uses real EfficientNet-B3 model with single-pass top_conv Grad-CAM when dr_model.keras is present,
+    or falls back to deterministic demo mode if absent.
+
     Returns dict:
       {
         "grade": int (0-4),
@@ -257,8 +348,7 @@ def predict_dr(image_path, output_dir=None):
         "advice": str
       }
     """
-    # 1. Preprocess: crop black borders, resize 256, CLAHE on L channel of LAB, pixel values 0-255
-    preprocessed_img, warning = preprocess(image_path)
+    preprocessed_img, natural_img, warning = _prepare_inputs(image_path)
     model = load_model_once()
 
     is_demo = False
@@ -269,14 +359,17 @@ def predict_dr(image_path, output_dir=None):
 
     if model is not None:
         try:
+            import tensorflow as tf
             # The model's normalization layer expects RGB pixels in the 0-255 range.
             img_rgb = cv2.cvtColor(preprocessed_img, cv2.COLOR_BGR2RGB)
-            img_input = np.expand_dims(img_rgb, axis=0)
-            preds = model.predict(img_input, verbose=0)[0]
-            grade = int(np.argmax(preds))
+            img_input = tf.constant(np.expand_dims(img_rgb, axis=0), dtype=tf.float32)
+            runner = _get_fast_predictor(model, last_conv="top_conv")
+            preds_t, cam_t, grade_t = runner(img_input)
+            preds = preds_t.numpy()
+            grade = int(grade_t.numpy())
             confidence = float(preds[grade])
             probs = [float(p) for p in preds]
-            cam, _ = grad_cam(model, preprocessed_img, last_conv="top_conv")
+            cam = cam_t.numpy()
             is_demo = False
         except Exception as e:
             print(f"[ML Predict] Real inference error ({e}), falling back to demo mode.")
@@ -300,9 +393,9 @@ def predict_dr(image_path, output_dir=None):
 
         cam = generate_demo_gradcam(preprocessed_img.shape, seed_val=stat_hash)
 
-    # Generate and save overlay heatmap
-    overlay = overlay_heatmap(preprocessed_img, cam)
-    
+    # Overlay Grad-CAM on the natural cropped retinal image for clinical legibility
+    overlay = overlay_heatmap(natural_img, cam)
+
     heatmap_filename = f"heatmap_{uuid.uuid4().hex[:12]}.png"
     if output_dir:
         os.makedirs(output_dir, exist_ok=True)

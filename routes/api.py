@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import time
@@ -92,6 +93,7 @@ def api_predict():
         predicted_grade=prediction["grade"],
         predicted_label=prediction["label"],
         confidence=prediction["confidence"],
+        probs_json=json.dumps(prediction.get("probs", [])),
         is_demo=prediction.get("demo", False),
     )
     db.session.add(scan)
@@ -103,6 +105,8 @@ def api_predict():
         "grade": prediction["grade"],
         "label": prediction["label"],
         "confidence": prediction["confidence"],
+        "probs": prediction.get("probs"),
+        "warning": prediction.get("warning"),
         "heatmap_url": url_for("serve_heatmap", filename=prediction["heatmap_path"]),
         "demo": prediction["demo"]
     }), 200
