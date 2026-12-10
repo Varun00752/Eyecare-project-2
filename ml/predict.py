@@ -1,3 +1,4 @@
+import json
 import os
 import time
 import uuid
@@ -22,7 +23,7 @@ _FAST_PREDICTOR_KEY = None
 
 
 def _resolve_model_spec(model):
-    """Inspect any loaded Keras model for input size, final Conv2D layer, and built-in rescaling."""
+    """Inspect any loaded Keras model for input size, preprocessing mode, Grad-CAM layer, and rescaling."""
     in_shape = getattr(model, "input_shape", None)
     if isinstance(in_shape, list):
         in_shape = in_shape[0]
@@ -47,10 +48,35 @@ def _resolve_model_spec(model):
         elif ("conv2d" in cls_name and "depthwise" not in cls_name) or layer.name == "top_conv":
             last_conv = layer.name
 
+    mname = (getattr(model, "name", "") or "").lower()
+    if "v3" in mname or img_size == 384:
+        preprocess_mode = "clahe"
+        model_label = f"EyeCare AI V3 ({img_size}\u00d7{img_size})"
+    elif "v4" in mname or img_size == 300:
+        preprocess_mode = "bg_then_clahe"
+        model_label = f"EyeCare AI V4 ({img_size}\u00d7{img_size})"
+    else:
+        preprocess_mode = "ben_graham"
+        model_label = f"EfficientNet ({img_size}\u00d7{img_size})"
+
+    # Allow optional sidecar override via ml/model_config.json
+    cfg_path = os.path.join(os.path.dirname(__file__), "model_config.json")
+    if os.path.exists(cfg_path):
+        try:
+            with open(cfg_path, "r", encoding="utf-8") as f:
+                cfg = json.load(f)
+            if isinstance(cfg, dict):
+                preprocess_mode = cfg.get("preprocess", preprocess_mode)
+                model_label = cfg.get("model_label", model_label)
+        except Exception:
+            pass
+
     return {
         "img_size": img_size,
         "last_conv": last_conv or "top_conv",
         "expects_0_255": has_rescaling,
+        "preprocess": preprocess_mode,
+        "model_label": model_label,
     }
 
 
@@ -338,8 +364,29 @@ def _square_pad(img):
     return padded
 
 
-def _prepare_inputs(path, img_size=380):
-    """Return (ben_graham_float32_bgr, display_orig_bgr, quality_warning, quality_info, geom)."""
+def _apply_enhancement(resized_bgr, mode="clahe", img_size=380):
+    """Apply the model-matched retinal enhancement transform to a resized BGR image."""
+    if mode == "raw":
+        return resized_bgr
+    if mode == "clahe":
+        lab = cv2.cvtColor(resized_bgr, cv2.COLOR_BGR2LAB)
+        l_ch, a_ch, b_ch = cv2.split(lab)
+        cl = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(l_ch)
+        return cv2.cvtColor(cv2.merge((cl, a_ch, b_ch)), cv2.COLOR_LAB2BGR)
+    if mode == "bg_then_clahe":
+        bg = cv2.addWeighted(resized_bgr, 4, cv2.GaussianBlur(resized_bgr, (0, 0), img_size / 30), -4, 128)
+        lab = cv2.cvtColor(bg, cv2.COLOR_BGR2LAB)
+        l_ch, a_ch, b_ch = cv2.split(lab)
+        cl = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(l_ch)
+        return cv2.cvtColor(cv2.merge((cl, a_ch, b_ch)), cv2.COLOR_LAB2BGR)
+    # Default Ben Graham local color normalization
+    return cv2.addWeighted(
+        resized_bgr, 4, cv2.GaussianBlur(resized_bgr, (0, 0), img_size / 30), -4, 128
+    )
+
+
+def _prepare_inputs(path, img_size=380, mode="ben_graham"):
+    """Return (enhanced_float32_bgr, display_orig_bgr, quality_warning, quality_info, geom)."""
     img, _ = validate_image(path)
     orig_h, orig_w = img.shape[:2]
     cropped, crop_box = _crop_with_box(img)
@@ -347,10 +394,7 @@ def _prepare_inputs(path, img_size=380):
     squared, pad_box = _square_pad_with_box(cropped)
     resized = cv2.resize(squared, (img_size, img_size), interpolation=cv2.INTER_AREA)
 
-    # Ben Graham local color normalization (matches EfficientNetB3 Kaggle training)
-    enhanced_bgr = cv2.addWeighted(
-        resized, 4, cv2.GaussianBlur(resized, (0, 0), img_size / 30), -4, 128
-    )
+    enhanced_bgr = _apply_enhancement(resized, mode=mode, img_size=img_size)
 
     # Build display base matching EXACT original aspect ratio (capped cleanly at 960px)
     scale = min(1.0, 960.0 / float(max(orig_h, orig_w)))
@@ -418,15 +462,12 @@ def _map_cam_to_display(cam, display_base, geom):
     return full_cam
 
 
-def preprocess(path, img_size=380):
+def preprocess(path, img_size=384, mode="clahe"):
     """
-    Preprocess fundus image to match EfficientNetB3 training:
-    1. Validate and crop black borders
-    2. Center square-pad to preserve retinal geometry and resize to 380x380
-    3. Apply Ben Graham local color normalization
-    4. Return float32 BGR array with pixel values in 0-255
+    Preprocess fundus image for active retinal DR model inference.
+    Returns float32 BGR array with pixel values in 0-255.
     """
-    enhanced_bgr, _, warning, _, _ = _prepare_inputs(path, img_size=img_size)
+    enhanced_bgr, _, warning, _, _ = _prepare_inputs(path, img_size=img_size, mode=mode)
     return enhanced_bgr, warning
 
 
@@ -591,9 +632,19 @@ def predict_dr(image_path, output_dir=None, model_path=None):
     """
     t0 = time.perf_counter()
     model = load_model_once(model_path=model_path)
-    spec = _resolve_model_spec(model) if model is not None else {"img_size": 380, "last_conv": "top_conv", "expects_0_255": True}
+    spec = (
+        _resolve_model_spec(model)
+        if model is not None
+        else {
+            "img_size": 384,
+            "last_conv": "top_conv",
+            "expects_0_255": True,
+            "preprocess": "clahe",
+            "model_label": "Demo Simulation Mode",
+        }
+    )
     preprocessed_img, natural_img, warning, quality_info, geom = _prepare_inputs(
-        image_path, img_size=spec["img_size"]
+        image_path, img_size=spec["img_size"], mode=spec["preprocess"]
     )
 
     is_demo = False
@@ -654,6 +705,8 @@ def predict_dr(image_path, output_dir=None, model_path=None):
         quality_info=quality_info,
         inference_ms=elapsed_ms,
     )
+    metrics["model_label"] = spec["model_label"]
+    metrics["input_size"] = spec["img_size"]
 
     # Overlay Grad-CAM on original-proportion fundus image with clean intensity-weighted alpha
     overlay = overlay_heatmap(natural_img, display_cam)

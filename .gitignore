@@ -35,6 +35,6 @@ static/reports/
 unslop-story/
 unslop-story.mp4
 
-ml/dr_model.keras
+ml/*.keras
 *.pptx
 *.pdf

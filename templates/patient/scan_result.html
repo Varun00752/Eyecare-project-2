@@ -151,7 +151,7 @@
       </div>
       {% if metrics.get('inference_ms') %}
         <span class="small text-muted">
-          EfficientNet-B3 (380&times;380) &middot; {{ "%.1f"|format(metrics.get('inference_ms') / 1000.0) }}s
+          {{ metrics.get('model_label', 'EyeCare AI Model') }} &middot; {{ "%.1f"|format(metrics.get('inference_ms') / 1000.0) }}s
         </span>
       {% endif %}
     </div>
