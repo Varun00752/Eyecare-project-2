@@ -101,7 +101,7 @@ def register_patient():
 
         session.permanent = True
         login_user(user)
-        flash("Registration successful! Welcome to EyeCare AI.", "success")
+        flash("Registration successful! Welcome to EyeCare.", "success")
         return redirect(url_for("patient.dashboard"))
 
     return render_template("register_patient.html")

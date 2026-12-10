@@ -78,7 +78,7 @@ def generate_scan_pdf(scan):
     story = []
 
     # 1. Header Banner
-    story.append(Paragraph("EyeCare AI &bull; Clinical Screening Report", title_style))
+    story.append(Paragraph("EyeCare &bull; Clinical Screening Report", title_style))
     story.append(Paragraph("Diabetic Retinopathy Automated Deep Learning Assessment", subtitle_style))
     story.append(Spacer(1, 10))
 
@@ -291,7 +291,7 @@ def generate_scan_pdf(scan):
     # 5. Mandatory Medical Disclaimer Box
     disclaimer_text = (
         "<b>EDUCATIONAL &amp; RESEARCH PROTOTYPE NOTICE:</b><br/>"
-        "EyeCare AI is an educational/research AI screening prototype and is NOT a medical diagnosis or a substitute for "
+        "EyeCare is an educational/research AI screening prototype and is NOT a medical diagnosis or a substitute for "
         "examination by a qualified ophthalmologist or eye-care professional. Model confidence percentages represent neural "
         "network softmax probabilities, not clinical diagnostic certainty."
     )
@@ -308,7 +308,7 @@ def generate_scan_pdf(scan):
     doc.build(story)
     buffer.seek(0)
 
-    filename = f"EyeCare_AI_Report_Scan_{scan.id}.pdf"
+    filename = f"EyeCare_Report_Scan_{scan.id}.pdf"
     return send_file(
         buffer,
         as_attachment=True,

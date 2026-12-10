@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#F6F4EF">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>{% block title %}EyeCare AI — Diabetic Retinopathy Screening &amp; Eye Care Network{% endblock %}</title>
-  {% set seo_desc %}{% block meta_description %}EyeCare AI provides AI-assisted diabetic retinopathy screening with Grad-CAM explainability, an eye hospital directory, procedure price comparisons, and appointment booking.{% endblock %}{% endset %}
+  <title>{% block title %}EyeCare — Diabetic Retinopathy Screening &amp; Eye Care Network{% endblock %}</title>
+  {% set seo_desc %}{% block meta_description %}EyeCare provides AI-assisted diabetic retinopathy screening with Grad-CAM explainability, an eye hospital directory, procedure price comparisons, and appointment booking.{% endblock %}{% endset %}
   <meta name="description" content="{{ seo_desc|trim }}">
 
   {% set is_private_page = request.endpoint and (request.endpoint.startswith('auth.') or request.endpoint.startswith('patient.') or request.endpoint.startswith('hospital.') or request.endpoint.startswith('admin.')) %}
@@ -20,13 +20,13 @@
 
   <!-- OpenGraph & Twitter Card Metadata -->
   <meta property="og:type" content="{% block og_type %}website{% endblock %}">
-  <meta property="og:site_name" content="EyeCare AI">
-  <meta property="og:title" content="{% block og_title %}EyeCare AI — Diabetic Retinopathy Screening &amp; Eye Care Network{% endblock %}">
+  <meta property="og:site_name" content="EyeCare">
+  <meta property="og:title" content="{% block og_title %}EyeCare — Diabetic Retinopathy Screening &amp; Eye Care Network{% endblock %}">
   <meta property="og:description" content="{{ seo_desc|trim }}">
   <meta property="og:url" content="{{ clean_canonical }}">
   <meta property="og:image" content="{{ url_for('static', filename='img/logo.png', v='3', _external=True).replace('http://', 'https://') if 'vercel.app' in raw_base else url_for('static', filename='img/logo.png', v='3', _external=True) }}">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="EyeCare AI — Diabetic Retinopathy Screening &amp; Eye Care">
+  <meta name="twitter:title" content="EyeCare — Diabetic Retinopathy Screening &amp; Eye Care">
   <meta name="twitter:description" content="{{ seo_desc|trim }}">
 
   <!-- Favicon Logo -->
@@ -59,7 +59,7 @@
     <div class="container">
       <a class="ed-brand" href="{{ url_for('main.index') }}">
         <img src="{{ url_for('static', filename='img/logo.svg', v='5') }}" alt="" width="34" height="34">
-        <span class="ed-brand__wordmark">EyeCare<span class="ed-brand__ai">AI</span></span>
+        <span class="ed-brand__wordmark">EyeCare</span>
       </a>
 
       <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain" aria-controls="navbarMain" aria-expanded="false" aria-label="Toggle navigation">
@@ -183,7 +183,7 @@
         <div class="col-lg-4">
           <div class="d-flex align-items-center gap-2 mb-2">
             <img src="{{ url_for('static', filename='img/logo.svg', v='5') }}" alt="" width="28" height="28">
-            <span class="ed-brand__wordmark" style="font-size: 1.25rem;">EyeCare AI</span>
+            <span class="ed-brand__wordmark" style="font-size: 1.25rem;">EyeCare</span>
           </div>
           <p class="small text-muted mb-2">Editorial retinal screening, Grad-CAM visual explainability, and transparent ophthalmic care navigation.</p>
           {% if request.endpoint == 'main.index' %}
@@ -204,13 +204,13 @@
         <div class="col-lg-5">
           <div class="medical-disclaimer-box">
             <div class="ed-eyebrow mb-1">Educational &amp; Research Notice</div>
-            <p class="mb-0 small">EyeCare AI is an educational/research screening prototype, not a medical diagnosis. Please consult a qualified eye-care professional.</p>
+            <p class="mb-0 small">EyeCare is an educational/research screening prototype, not a medical diagnosis. Please consult a qualified eye-care professional.</p>
           </div>
         </div>
       </div>
 
       <div class="d-flex flex-wrap justify-content-between align-items-center pt-3 small text-muted gap-2">
-        <span>&copy; 2026 EyeCare AI. All rights reserved.</span>
+        <span>&copy; 2026 EyeCare. All rights reserved.</span>
         <span>Sample INR pricing shown for demonstration purposes.</span>
       </div>
     </div>

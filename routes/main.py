@@ -193,11 +193,11 @@ def llms_txt():
     cities = sorted({h.city for h in approved_hospitals if h.city})
 
     lines = [
-        "# EyeCare AI",
+        "# EyeCare",
         "",
         "> Intelligent Diabetic Retinopathy (DR) screening aid with Grad-CAM visual explanations, retinal fundus validation, eye-care hospital directory, and transparent procedure price comparison.",
         "",
-        "Note: EyeCare AI is an AI screening aid, not a medical diagnosis. Always consult a qualified ophthalmologist.",
+        "Note: EyeCare is an AI screening aid, not a medical diagnosis. Always consult a qualified ophthalmologist.",
         "",
         "## Key Pages",
         f"- [Home & Platform Overview]({base}/): Retinal DR screening (Grades 0-4), Grad-CAM heatmaps, and platform metrics.",
@@ -215,7 +215,7 @@ def llms_full_txt():
     procedures = Procedure.query.order_by(Procedure.name.asc()).all()
 
     lines = [
-        "# EyeCare AI — Complete Platform Reference",
+        "# EyeCare — Complete Platform Reference",
         "",
         f"Base URL: {base}",
         "",

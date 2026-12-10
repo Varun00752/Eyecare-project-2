@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Login - EyeCare AI{% endblock %}
+{% block title %}Login - EyeCare{% endblock %}
 {% block content %}
 <div class="container py-4">
   <div class="row justify-content-center">
@@ -8,7 +8,7 @@
         <div class="text-center mb-4">
           <i class="bi bi-person-circle fs-1 text-teal"></i>
           <h3 class="fw-bold mt-2">Sign In</h3>
-          <p class="text-muted small">Access your EyeCare AI portal</p>
+          <p class="text-muted small">Access your EyeCare portal</p>
         </div>
 
         <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next', '')) }}">

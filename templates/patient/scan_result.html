@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Screening Report #{{ scan.id }} — EyeCare AI{% endblock %}
+{% block title %}Screening Report #{{ scan.id }} — EyeCare{% endblock %}
 {% block content %}
 <div class="container">
   <!-- Demo Mode Banner -->
@@ -154,7 +154,7 @@
       </div>
       {% if metrics.get('inference_ms') %}
         <span class="small text-muted">
-          {{ metrics.get('model_label', 'EyeCare AI Model') }} &middot; {{ "%.1f"|format(metrics.get('inference_ms') / 1000.0) }}s
+          {{ metrics.get('model_label', 'EyeCare Model') }} &middot; {{ "%.1f"|format(metrics.get('inference_ms') / 1000.0) }}s
         </span>
       {% endif %}
     </div>
@@ -291,7 +291,7 @@
   <!-- Mandatory AI Medical Disclaimer -->
   <div class="medical-disclaimer-box mb-5">
     <div class="ed-eyebrow mb-1">Educational / Research Prototype Notice</div>
-    <p class="mb-0 small">EyeCare AI is an educational/research screening prototype and is NOT a substitute for examination by a qualified eye-care professional or ophthalmologist.</p>
+    <p class="mb-0 small">EyeCare is an educational/research screening prototype and is NOT a substitute for examination by a qualified eye-care professional or ophthalmologist.</p>
   </div>
 </div>
 {% endblock %}

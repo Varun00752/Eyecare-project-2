@@ -210,9 +210,9 @@ def create_app(config_class=Config):
             if User.query.first() is None:
                 from seed import populate_seed_data
                 populate_seed_data()
-                app.logger.info("[EyeCare AI] Database initialized & seeded with default hospitals and procedures.")
+                app.logger.info("[EyeCare] Database initialized & seeded with default hospitals and procedures.")
         except Exception as e:
-            app.logger.warning(f"[EyeCare AI] Auto-seed status: {e}")
+            app.logger.warning(f"[EyeCare] Auto-seed status: {e}")
 
     return app
 

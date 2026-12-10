@@ -52,10 +52,10 @@ def _resolve_model_spec(model):
     mname = (getattr(model, "name", "") or "").lower()
     if "v3" in mname or img_size == 384:
         preprocess_mode = "clahe"
-        model_label = f"EyeCare AI V3 ({img_size}\u00d7{img_size})"
+        model_label = f"EyeCare V3 ({img_size}\u00d7{img_size})"
     elif "v4" in mname or img_size == 300:
         preprocess_mode = "raw"
-        model_label = f"EyeCare AI V4 (EfficientNet-B3 \u00b7 {img_size}\u00d7{img_size})"
+        model_label = f"EyeCare V4 (EfficientNet-B3 \u00b7 {img_size}\u00d7{img_size})"
     else:
         preprocess_mode = "ben_graham"
         model_label = f"EfficientNet ({img_size}\u00d7{img_size})"
