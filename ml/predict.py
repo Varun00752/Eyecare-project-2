@@ -498,10 +498,10 @@ def preprocess(path, img_size=300, mode="raw"):
 
 def overlay_heatmap(img_bgr, cam):
     """
-    Clinically readable Grad-CAM overlay:
-    - Outer black borders stay pure black (suppressed via smoothed foreground mask)
-    - Inside the retinal field, perceptual gamma + COLORMAP_JET renders cool blue/teal context (24% alpha)
-      ramping smoothly up to bright amber/crimson on high-activation lesions (74% peak alpha)
+    Clinically readable blue-to-crimson Grad-CAM overlay:
+    - Outer black borders stay pure dark/black (suppressed via foreground mask)
+    - Inside the circular retinal field, a sapphire-blue -> azure -> amber-gold -> crimson LUT
+      avoids muddy green haze over orange retinas while highlighting focal lesions crisply.
     """
     h, w = img_bgr.shape[:2]
     base = np.float32(np.clip(img_bgr, 0, 255))
@@ -511,12 +511,22 @@ def overlay_heatmap(img_bgr, cam):
         interpolation=cv2.INTER_CUBIC,
     )
     cam_norm = np.clip(cam_resized, 0.0, 1.0)
-    cam_vis = np.power(cam_norm, 0.68)
-    heatmap_colored = cv2.applyColorMap(np.uint8(255 * cam_vis), cv2.COLORMAP_JET).astype(np.float32)
+
+    # Custom smooth BGR LUT (zero muddy green mid-band):
+    # 0.00 deep sapphire blue -> 0.32 azure/cyan-blue -> 0.58 warm gold -> 0.80 orange -> 1.00 crimson
+    pts_x = np.array([0.0, 0.32, 0.58, 0.80, 1.0], dtype=np.float32)
+    xs_lut = np.linspace(0.0, 1.0, 256, dtype=np.float32)
+    lut_b = np.interp(xs_lut, pts_x, [175.0, 225.0, 40.0, 10.0, 15.0])
+    lut_g = np.interp(xs_lut, pts_x, [35.0, 110.0, 200.0, 130.0, 25.0])
+    lut_r = np.interp(xs_lut, pts_x, [5.0, 20.0, 250.0, 255.0, 225.0])
+    lut = np.stack([lut_b, lut_g, lut_r], axis=-1).astype(np.float32)
+
+    cam_idx = np.clip(np.round(np.power(cam_norm, 1.2) * 255.0), 0, 255).astype(np.int32)
+    heatmap_colored = lut[cam_idx]
 
     gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
-    fg_mask = cv2.GaussianBlur((gray > 14).astype(np.float32), (0, 0), sigmaX=max(2.0, min(h, w) * 0.008))
-    alpha = (0.24 + 0.50 * np.power(cam_vis, 0.85)) * fg_mask
+    fg_mask = cv2.GaussianBlur((gray > 24).astype(np.float32), (0, 0), sigmaX=max(2.0, min(h, w) * 0.008))
+    alpha = (0.40 + 0.34 * np.power(cam_norm, 1.1)) * fg_mask
     alpha_3c = alpha[:, :, None]
 
     blended = base * (1.0 - alpha_3c) + heatmap_colored * alpha_3c

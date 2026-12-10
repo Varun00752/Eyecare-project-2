@@ -176,12 +176,12 @@
           <div class="ed-theatre__stage" id="theatreStage">
             <div class="ed-theatre__viewport" id="theatreViewport">
               <img
-                src="{{ url_for('static', filename='img/grade-2.png', v='4') }}"
+                src="{{ url_for('static', filename='img/grade-2.png', v='5') }}"
                 alt="Sample retinal fundus photograph"
                 class="ed-theatre__img-base"
               >
               <img
-                src="{{ url_for('static', filename='img/sample-heatmap.png', v='4') }}"
+                src="{{ url_for('static', filename='img/sample-heatmap.png', v='5') }}"
                 alt="Grad-CAM attention heatmap overlay"
                 class="ed-theatre__img-heat"
                 id="theatreHeatImg"
@@ -216,13 +216,13 @@
     <div class="ed-grades__grid">
       <div class="ed-grades__sticky">
         <div class="ed-grades__visual-frame" id="gradeVisualFrame">
-          <img src="{{ url_for('static', filename='img/grade-0.png', v='4') }}" alt="Grade 0 No DR fundus" class="ed-grades__visual-img is-active" data-grade-img="0">
-          <img src="{{ url_for('static', filename='img/grade-1.png', v='4') }}" alt="Grade 1 Mild NPDR fundus" class="ed-grades__visual-img" data-grade-img="1">
-          <img src="{{ url_for('static', filename='img/grade-2.png', v='4') }}" alt="Grade 2 Moderate NPDR fundus" class="ed-grades__visual-img" data-grade-img="2">
-          <img src="{{ url_for('static', filename='img/grade-3.png', v='4') }}" alt="Grade 3 Severe NPDR fundus" class="ed-grades__visual-img" data-grade-img="3">
-          <img src="{{ url_for('static', filename='img/grade-4.png', v='4') }}" alt="Grade 4 Proliferative DR fundus" class="ed-grades__visual-img" data-grade-img="4">
+          <img src="{{ url_for('static', filename='img/grade-0.png', v='5') }}" alt="Grade 0 No DR fundus" class="ed-grades__visual-img is-active" data-grade-img="0">
+          <img src="{{ url_for('static', filename='img/grade-1.png', v='5') }}" alt="Grade 1 Mild NPDR fundus" class="ed-grades__visual-img" data-grade-img="1">
+          <img src="{{ url_for('static', filename='img/grade-2.png', v='5') }}" alt="Grade 2 Moderate NPDR fundus" class="ed-grades__visual-img" data-grade-img="2">
+          <img src="{{ url_for('static', filename='img/grade-3.png', v='5') }}" alt="Grade 3 Severe NPDR fundus" class="ed-grades__visual-img" data-grade-img="3">
+          <img src="{{ url_for('static', filename='img/grade-4.png', v='5') }}" alt="Grade 4 Proliferative DR fundus" class="ed-grades__visual-img" data-grade-img="4">
         </div>
-        <div class="d-flex justify-content-between align-items-center small text-muted px-1">
+        <div class="d-flex justify-content-between align-items-center small text-muted px-1 mx-auto" style="max-width: min(470px, 60vh);">
           <span id="gradeVisualCaption">Grade 0 — Healthy Retinal Vasculature</span>
           <span>Sample Reference</span>
         </div>
@@ -561,31 +561,61 @@
       });
     });
 
-    if (theatreStepsContainer) {
+    if (theatreStepsContainer && theatreSteps.length) {
+      function updateTheatreByViewport() {
+        const focusY = window.innerHeight * 0.45;
+        if (theatreSteps[0].getBoundingClientRect().top > focusY) {
+          setTheatreStep(0);
+          return;
+        }
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        theatreSteps.forEach((step, idx) => {
+          const r = step.getBoundingClientRect();
+          const mid = (r.top + r.bottom) * 0.5;
+          const d = Math.abs(mid - focusY);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = idx;
+          }
+        });
+        setTheatreStep(bestIdx);
+      }
       ScrollTrigger.create({
         trigger: theatreStepsContainer,
-        start: "top 65%",
-        end: "bottom 75%",
-        scrub: true,
-        onUpdate: (self) => {
-          const idx = Math.min(3, Math.floor(self.progress * 4));
-          setTheatreStep(idx);
-        }
+        start: "top bottom",
+        end: "bottom top",
+        onUpdate: updateTheatreByViewport
       });
     }
 
-    // 4. DR Grades Scroll-Triggered Active Stage (completes before sticky viewer releases)
+    // 4. DR Grades Scroll-Triggered Active Stage (stays on Grade 0 until Grade 1 reaches focus band)
     const gradeTimelineList = document.getElementById("gradeTimelineList");
-    if (gradeTimelineList) {
+    if (gradeTimelineList && gradeItems.length) {
+      function updateGradeByViewport() {
+        const focusY = window.innerHeight * 0.45;
+        if (gradeItems[0].getBoundingClientRect().top > focusY) {
+          activateGrade(0);
+          return;
+        }
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        gradeItems.forEach((item, idx) => {
+          const r = item.getBoundingClientRect();
+          const mid = (r.top + r.bottom) * 0.5;
+          const d = Math.abs(mid - focusY);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = idx;
+          }
+        });
+        activateGrade(bestIdx);
+      }
       ScrollTrigger.create({
         trigger: gradeTimelineList,
-        start: "top 60%",
-        end: "bottom 75%",
-        scrub: true,
-        onUpdate: (self) => {
-          const idx = Math.min(gradeItems.length - 1, Math.floor(self.progress * gradeItems.length));
-          activateGrade(idx);
-        }
+        start: "top bottom",
+        end: "bottom top",
+        onUpdate: updateGradeByViewport
       });
     }
 

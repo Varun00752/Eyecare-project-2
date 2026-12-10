@@ -777,7 +777,7 @@ h3, h4, h5, h6 {
 @media (min-width: 992px) {
   .ed-theatre__steps,
   .ed-grades__list {
-    padding-bottom: 14rem;
+    padding-bottom: 18rem;
   }
 }
 
@@ -818,7 +818,7 @@ h3, h4, h5, h6 {
 
 .ed-theatre__stage {
   position: relative;
-  max-width: 500px;
+  max-width: min(480px, 62vh);
   width: 100%;
   margin: 0 auto;
   border: 1px solid var(--theatre-border);
@@ -900,16 +900,18 @@ h3, h4, h5, h6 {
 
 .ed-grades__sticky {
   position: sticky;
-  top: 6.5rem;
+  top: 5.5rem;
 }
 
 .ed-grades__visual-frame {
   position: relative;
   aspect-ratio: 1 / 1;
+  max-width: min(470px, 60vh);
+  width: 100%;
   background: var(--theatre-bg);
   border: 1px solid var(--soft-grey);
   overflow: hidden;
-  margin-bottom: 1.25rem;
+  margin: 0 auto 1rem auto;
 }
 
 .ed-grades__visual-img {
