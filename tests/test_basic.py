@@ -457,3 +457,29 @@ def test_missing_or_failed_model_blocked_cleanly_in_routes(app_and_client, monke
 
     monkeypatch.undo()
     ml_predict.load_model_once()
+
+
+def test_assistant_visible_only_when_authenticated(client):
+    anon_home = client.get("/")
+    assert anon_home.status_code == 200
+    assert b"eyecareChatToggle" not in anon_home.data
+    assert b"eyecareChatDrawer" not in anon_home.data
+
+    anon_chat = client.post("/api/chat", json={"message": "What do DR grades mean?"})
+    assert anon_chat.status_code == 401
+
+    login_resp = client.post(
+        "/login",
+        data={"email": "patient@eyecare.com", "password": "TestPatientPass123!"},
+        follow_redirects=False,
+    )
+    assert login_resp.status_code == 302
+
+    auth_home = client.get("/")
+    assert auth_home.status_code == 200
+    assert b"eyecareChatToggle" in auth_home.data
+    assert b"eyecareChatDrawer" in auth_home.data
+
+    auth_chat = client.post("/api/chat", json={"message": "What do DR grades mean?"})
+    assert auth_chat.status_code == 200
+    assert "reply" in auth_chat.get_json()

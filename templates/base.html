@@ -216,7 +216,8 @@
     </div>
   </footer>
 
-  <!-- Floating EyeCare Assistant Chatbot -->
+  {% if current_user.is_authenticated %}
+  <!-- Floating EyeCare Assistant Chatbot (authenticated users only) -->
   <button type="button" class="eyecare-fab" id="eyecareChatToggle" aria-label="Open EyeCare Assistant">
     <img src="{{ url_for('static', filename='img/logo.svg', v='5') }}" alt="" width="28" height="28">
     <span class="eyecare-fab-badge">Assistant</span>
@@ -264,6 +265,7 @@
       </button>
     </form>
   </div>
+  {% endif %}
 
   <!-- Bootstrap 5, GSAP, ScrollTrigger -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
@@ -271,6 +273,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script src="{{ url_for('static', filename='js/eyecare-motion.js', v='5') }}"></script>
 
+  {% if current_user.is_authenticated %}
   <!-- Chatbot Drawer Script -->
   <script>
     (function () {
@@ -369,7 +372,7 @@
           }
           const data = await res.json();
           typing.remove();
-          appendBubble(data.reply || 'Sorry, I could not process that.', 'bot', data.actions);
+          appendBubble(data.reply || data.error || 'Sorry, I could not process that.', 'bot', data.actions);
         } catch (err) {
           typing.remove();
           appendBubble('Connection error. Please try again.', 'bot');
@@ -389,6 +392,7 @@
       });
     })();
   </script>
+  {% endif %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

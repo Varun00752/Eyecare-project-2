@@ -249,6 +249,9 @@ def _analyze_pasted_report_text(text):
 
 @api_bp.route("/chat", methods=["POST"])
 def api_chat():
+    if not current_user.is_authenticated:
+        return jsonify({"error": "Authentication required. Please log in to use the EyeCare Assistant."}), 401
+
     # Support either JSON or multipart/form-data (for direct image upload in chat)
     if request.content_type and "multipart/form-data" in request.content_type:
         message = (request.form.get("message") or "").strip()
