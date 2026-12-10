@@ -8,7 +8,7 @@ import time
 from flask import Flask, render_template, flash, redirect, request, send_from_directory, jsonify, g, session, abort
 from flask_login import LoginManager
 from sqlalchemy import inspect, text
-from config import Config
+from config import Config, IS_VERCEL
 from models import db, User
 
 login_manager = LoginManager()
@@ -63,6 +63,8 @@ def _ensure_schema_updates():
 def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
+    if not IS_VERCEL:
+        app.config["TEMPLATES_AUTO_RELOAD"] = True
 
     # Initialize extensions
     db.init_app(app)

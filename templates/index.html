@@ -448,7 +448,11 @@
     const gradeImgs = Array.from(document.querySelectorAll("#gradeVisualFrame .ed-grades__visual-img"));
     const gradeCaption = document.getElementById("gradeVisualCaption");
 
+    let activeGradeIdx = -1;
     function activateGrade(gradeIndex) {
+      const nextGrade = Number(gradeIndex);
+      if (nextGrade === activeGradeIdx) return;
+      activeGradeIdx = nextGrade;
       gradeItems.forEach((item) => {
         const isMatch = item.dataset.grade === String(gradeIndex);
         item.classList.toggle("is-active", isMatch);
@@ -460,7 +464,7 @@
         const isMatch = img.dataset.gradeImg === String(gradeIndex);
         img.classList.toggle("is-active", isMatch);
         if (isMatch && typeof gsap !== "undefined" && !(window.EyeCareMotion && window.EyeCareMotion.reducedMotion)) {
-          gsap.fromTo(img, { scale: 1.05 }, { scale: 1, duration: 0.55, ease: "power2.out", overwrite: "auto" });
+          gsap.fromTo(img, { scale: 1.04 }, { scale: 1, duration: 0.45, ease: "power2.out", overwrite: "auto" });
         }
       });
     }
@@ -536,17 +540,17 @@
         const vp = document.getElementById("theatreViewport");
         const vpH = vp ? vp.clientHeight : 440;
         if (idx === 0) {
-          gsap.to(scanline, { opacity: 0, y: 0, duration: 0.3 });
-          gsap.to(heatImg, { clipPath: "inset(0 100% 0 0)", duration: 0.45, ease: "power2.out" });
+          gsap.to(scanline, { opacity: 0, y: 0, duration: 0.3, overwrite: true });
+          gsap.to(heatImg, { clipPath: "inset(0px 100% 0px 0px)", duration: 0.45, ease: "power2.out", overwrite: true });
         } else if (idx === 1) {
-          gsap.to(scanline, { opacity: 1, y: Math.round(vpH * 0.46), duration: 0.5, ease: "power2.inOut" });
-          gsap.to(heatImg, { clipPath: "inset(0 60% 0 0)", duration: 0.45, ease: "power2.out" });
+          gsap.to(scanline, { opacity: 1, y: Math.round(vpH * 0.46), duration: 0.45, ease: "power2.inOut", overwrite: true });
+          gsap.to(heatImg, { clipPath: "inset(0px 60% 0px 0px)", duration: 0.45, ease: "power2.out", overwrite: true });
         } else if (idx === 2) {
-          gsap.to(scanline, { opacity: 0.85, y: Math.round(vpH * 0.88), duration: 0.5, ease: "power2.inOut" });
-          gsap.to(heatImg, { clipPath: "inset(0 0% 0 0)", duration: 0.5, ease: "power2.out" });
+          gsap.to(scanline, { opacity: 0.85, y: Math.round(vpH * 0.88), duration: 0.45, ease: "power2.inOut", overwrite: true });
+          gsap.to(heatImg, { clipPath: "inset(0px 0% 0px 0px)", duration: 0.45, ease: "power2.out", overwrite: true });
         } else {
-          gsap.to(scanline, { opacity: 0, duration: 0.3 });
-          gsap.to(heatImg, { clipPath: "inset(0 0% 0 0)", duration: 0.4 });
+          gsap.to(scanline, { opacity: 0, duration: 0.3, overwrite: true });
+          gsap.to(heatImg, { clipPath: "inset(0px 0% 0px 0px)", duration: 0.4, overwrite: true });
         }
       }
     }
@@ -561,26 +565,53 @@
       });
     });
 
-    if (theatreStepsContainer && theatreSteps.length) {
-      function updateTheatreByViewport() {
-        const focusY = window.innerHeight * 0.45;
-        if (theatreSteps[0].getBoundingClientRect().top > focusY) {
-          setTheatreStep(0);
-          return;
-        }
-        let bestIdx = 0;
-        let bestDist = Infinity;
-        theatreSteps.forEach((step, idx) => {
-          const r = step.getBoundingClientRect();
-          const mid = (r.top + r.bottom) * 0.5;
-          const d = Math.abs(mid - focusY);
-          if (d < bestDist) {
-            bestDist = d;
-            bestIdx = idx;
-          }
-        });
-        setTheatreStep(bestIdx);
+    let theatreTicking = false;
+    function updateTheatreByViewport() {
+      theatreTicking = false;
+      if (!theatreSteps.length) return;
+      const focusY = window.innerHeight * 0.45;
+      if (theatreSteps[0].getBoundingClientRect().top > focusY) {
+        setTheatreStep(0);
+        return;
       }
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      theatreSteps.forEach((step, idx) => {
+        const r = step.getBoundingClientRect();
+        const mid = (r.top + r.bottom) * 0.5;
+        const d = Math.abs(mid - focusY);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = idx;
+        }
+      });
+      setTheatreStep(bestIdx);
+    }
+
+    let gradeTicking = false;
+    function updateGradeByViewport() {
+      gradeTicking = false;
+      if (!gradeItems.length) return;
+      const focusY = window.innerHeight * 0.45;
+      if (gradeItems[0].getBoundingClientRect().top > focusY) {
+        activateGrade(0);
+        return;
+      }
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      gradeItems.forEach((item, idx) => {
+        const r = item.getBoundingClientRect();
+        const mid = (r.top + r.bottom) * 0.5;
+        const d = Math.abs(mid - focusY);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = idx;
+        }
+      });
+      activateGrade(bestIdx);
+    }
+
+    if (theatreStepsContainer && theatreSteps.length) {
       ScrollTrigger.create({
         trigger: theatreStepsContainer,
         start: "top bottom",
@@ -592,25 +623,6 @@
     // 4. DR Grades Scroll-Triggered Active Stage (stays on Grade 0 until Grade 1 reaches focus band)
     const gradeTimelineList = document.getElementById("gradeTimelineList");
     if (gradeTimelineList && gradeItems.length) {
-      function updateGradeByViewport() {
-        const focusY = window.innerHeight * 0.45;
-        if (gradeItems[0].getBoundingClientRect().top > focusY) {
-          activateGrade(0);
-          return;
-        }
-        let bestIdx = 0;
-        let bestDist = Infinity;
-        gradeItems.forEach((item, idx) => {
-          const r = item.getBoundingClientRect();
-          const mid = (r.top + r.bottom) * 0.5;
-          const d = Math.abs(mid - focusY);
-          if (d < bestDist) {
-            bestDist = d;
-            bestIdx = idx;
-          }
-        });
-        activateGrade(bestIdx);
-      }
       ScrollTrigger.create({
         trigger: gradeTimelineList,
         start: "top bottom",
@@ -618,6 +630,19 @@
         onUpdate: updateGradeByViewport
       });
     }
+
+    window.addEventListener("scroll", () => {
+      if (!theatreTicking) {
+        theatreTicking = true;
+        window.requestAnimationFrame(updateTheatreByViewport);
+      }
+      if (!gradeTicking) {
+        gradeTicking = true;
+        window.requestAnimationFrame(updateGradeByViewport);
+      }
+    }, { passive: true });
+    updateTheatreByViewport();
+    updateGradeByViewport();
 
     // 5. Methodology Sequential Card Reveal Scrubbed to Scroll
     const track = document.getElementById("methodologyTrack");
