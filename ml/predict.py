@@ -292,50 +292,130 @@ def validate_image(path):
     return img, None
 
 
+def _crop_with_box(img, tol=10):
+    """Crop surrounding black borders and return (cropped_img, (y0, y1, x0, x1))."""
+    h, w = img.shape[:2]
+    gray = img if len(img.shape) == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    mask = gray > tol
+    if not mask.any():
+        return img, (0, h, 0, w)
+
+    ys = np.where(mask.any(1))[0]
+    xs = np.where(mask.any(0))[0]
+    if len(ys) == 0 or len(xs) == 0:
+        return img, (0, h, 0, w)
+
+    y0, y1 = int(ys[0]), int(ys[-1]) + 1
+    x0, x1 = int(xs[0]), int(xs[-1]) + 1
+    cropped = img[y0:y1, x0:x1]
+    if cropped.shape[0] == 0 or cropped.shape[1] == 0:
+        return img, (0, h, 0, w)
+    return cropped, (y0, y1, x0, x1)
+
+
 def crop_black_borders(img, tol=10):
     """Crop surrounding black borders common in fundus photography."""
-    if len(img.shape) == 2:
-        mask = img > tol
-        return img[np.ix_(mask.any(1), mask.any(0))]
-
-    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    mask = gray > tol
-
-    if not mask.any():
-        return img
-
-    check_shape = img[np.ix_(mask.any(1), mask.any(0))]
-    if check_shape.shape[0] == 0 or check_shape.shape[1] == 0:
-        return img
-    return check_shape
+    cropped, _ = _crop_with_box(img, tol=tol)
+    return cropped
 
 
-def _square_pad(img):
-    """Center-pad rectangular crops to square so resizing preserves circular retinal anatomy."""
+def _square_pad_with_box(img):
+    """Center-pad rectangular crops to square and return (padded_img, (side, y0, x0, h, w))."""
     h, w = img.shape[:2]
     if h == w:
-        return img
+        return img, (h, 0, 0, h, w)
     side = max(h, w)
     padded = np.zeros((side, side, 3), dtype=img.dtype)
     y0 = (side - h) // 2
     x0 = (side - w) // 2
     padded[y0:y0 + h, x0:x0 + w] = img
+    return padded, (side, y0, x0, h, w)
+
+
+def _square_pad(img):
+    """Center-pad rectangular crops to square so resizing preserves circular retinal anatomy."""
+    padded, _ = _square_pad_with_box(img)
     return padded
 
 
 def _prepare_inputs(path, img_size=380):
-    """Return (ben_graham_float32_bgr, natural_resized_uint8_bgr, quality_warning, quality_info)."""
+    """Return (ben_graham_float32_bgr, display_orig_bgr, quality_warning, quality_info, geom)."""
     img, _ = validate_image(path)
-    cropped = crop_black_borders(img)
+    orig_h, orig_w = img.shape[:2]
+    cropped, crop_box = _crop_with_box(img)
     warning, quality_info = _assess_image_quality(cropped)
-    squared = _square_pad(cropped)
+    squared, pad_box = _square_pad_with_box(cropped)
     resized = cv2.resize(squared, (img_size, img_size), interpolation=cv2.INTER_AREA)
 
     # Ben Graham local color normalization (matches EfficientNetB3 Kaggle training)
     enhanced_bgr = cv2.addWeighted(
         resized, 4, cv2.GaussianBlur(resized, (0, 0), img_size / 30), -4, 128
     )
-    return enhanced_bgr.astype(np.float32), resized, warning, quality_info
+
+    # Build display base matching EXACT original aspect ratio (capped cleanly at 960px)
+    scale = min(1.0, 960.0 / float(max(orig_h, orig_w)))
+    disp_w = max(1, int(round(orig_w * scale)))
+    disp_h = max(1, int(round(orig_h * scale)))
+    display_base = (
+        cv2.resize(img, (disp_w, disp_h), interpolation=cv2.INTER_AREA)
+        if scale < 1.0
+        else img.copy()
+    )
+    geom = {
+        "img_size": img_size,
+        "crop_box": crop_box,
+        "pad_box": pad_box,
+        "disp_scale": scale,
+        "disp_shape": (disp_h, disp_w),
+    }
+    return enhanced_bgr.astype(np.float32), display_base, warning, quality_info, geom
+
+
+def _map_cam_to_display(cam, display_base, geom):
+    """
+    Smoothly upscale `cam` (e.g. 12x12) with cubic interpolation + Gaussian blur,
+    remove square-padding offsets, and place it back onto `display_base`'s exact coordinates
+    so Grad-CAM aligns pixel-for-pixel with the Original Fundus in the comparison slider.
+    """
+    img_size = geom["img_size"]
+    cy0, cy1, cx0, cx1 = geom["crop_box"]
+    side, py0, px0, crop_h, crop_w = geom["pad_box"]
+    scale = geom["disp_scale"]
+    disp_h, disp_w = geom["disp_shape"]
+
+    # 1. Smoothly upscale raw CAM grid to model input size to eliminate blocky polygons
+    cam_f = np.maximum(np.asarray(cam, dtype=np.float32), 0.0)
+    cam_up = cv2.resize(cam_f, (img_size, img_size), interpolation=cv2.INTER_CUBIC)
+    sigma = max(4.0, img_size * 0.032)
+    cam_up = cv2.GaussianBlur(cam_up, (0, 0), sigmaX=sigma, sigmaY=sigma)
+
+    # 2. Un-pad square margins back to cropped retinal proportions
+    sy0 = max(0, int(round(py0 * img_size / float(side))))
+    sy1 = min(img_size, max(sy0 + 1, int(round((py0 + crop_h) * img_size / float(side)))))
+    sx0 = max(0, int(round(px0 * img_size / float(side))))
+    sx1 = min(img_size, max(sx0 + 1, int(round((px0 + crop_w) * img_size / float(side)))))
+    cam_cropped = cam_up[sy0:sy1, sx0:sx1]
+
+    # 3. Project cropped CAM cleanly onto exact display coordinates of the original fundus
+    dy0 = max(0, int(round(cy0 * scale)))
+    dy1 = min(disp_h, max(dy0 + 1, int(round(cy1 * scale))))
+    dx0 = max(0, int(round(cx0 * scale)))
+    dx1 = min(disp_w, max(dx0 + 1, int(round(cx1 * scale))))
+
+    full_cam = np.zeros((disp_h, disp_w), dtype=np.float32)
+    full_cam[dy0:dy1, dx0:dx1] = cv2.resize(
+        cam_cropped, (dx1 - dx0, dy1 - dy0), interpolation=cv2.INTER_CUBIC
+    )
+
+    # 4. Suppress activation on black background border outside the circular retina
+    gray = cv2.cvtColor(display_base, cv2.COLOR_BGR2GRAY)
+    fg_mask = (gray > 12).astype(np.float32)
+    fg_mask = cv2.GaussianBlur(fg_mask, (0, 0), sigmaX=max(2.0, min(disp_h, disp_w) * 0.008))
+    full_cam = np.maximum(full_cam * fg_mask, 0.0)
+    max_val = float(full_cam.max())
+    if max_val > 1e-8:
+        full_cam = full_cam / max_val
+    return full_cam
 
 
 def preprocess(path, img_size=380):
@@ -346,20 +426,33 @@ def preprocess(path, img_size=380):
     3. Apply Ben Graham local color normalization
     4. Return float32 BGR array with pixel values in 0-255
     """
-    enhanced_bgr, _, warning, _ = _prepare_inputs(path, img_size=img_size)
+    enhanced_bgr, _, warning, _, _ = _prepare_inputs(path, img_size=img_size)
     return enhanced_bgr, warning
 
 
 def overlay_heatmap(img_bgr, cam):
-    """Overlay CAM heatmap over a retinal fundus image."""
-    cam_resized = cv2.resize(cam, (img_bgr.shape[1], img_bgr.shape[0]))
-    cam_normalized = np.uint8(255 * np.clip(cam_resized, 0, 1))
-    heatmap_colored = cv2.applyColorMap(cam_normalized, cv2.COLORMAP_JET)
+    """
+    Clinically clean intensity-weighted Grad-CAM overlay:
+    - Low-activation tissue (<0.15) keeps 100% natural retinal colors (no muddy blue haze)
+    - Black outer borders stay pure black (no navy letterbox wash)
+    - High-activation lesions/zones blend smoothly with COLORMAP_JET
+    """
+    base = np.float32(np.clip(img_bgr, 0, 255))
+    cam_resized = cv2.resize(
+        np.asarray(cam, dtype=np.float32),
+        (img_bgr.shape[1], img_bgr.shape[0]),
+        interpolation=cv2.INTER_CUBIC,
+    )
+    cam_norm = np.clip(cam_resized, 0.0, 1.0)
+    heatmap_colored = cv2.applyColorMap(np.uint8(255 * cam_norm), cv2.COLORMAP_JET).astype(np.float32)
 
-    # 60% original image + 40% heatmap overlay
-    base = np.uint8(np.clip(img_bgr, 0, 255))
-    overlay = cv2.addWeighted(base, 0.6, heatmap_colored, 0.4, 0)
-    return overlay
+    # Smooth activation threshold so only meaningful attention tints the fundus
+    alpha = np.clip((cam_norm - 0.15) / 0.85, 0.0, 1.0)
+    alpha = (alpha ** 1.1) * 0.62
+    alpha_3c = alpha[:, :, None]
+
+    blended = base * (1.0 - alpha_3c) + heatmap_colored * alpha_3c
+    return np.uint8(np.clip(blended, 0, 255))
 
 
 def generate_demo_gradcam(img_shape, seed_val=42):
@@ -499,7 +592,9 @@ def predict_dr(image_path, output_dir=None, model_path=None):
     t0 = time.perf_counter()
     model = load_model_once(model_path=model_path)
     spec = _resolve_model_spec(model) if model is not None else {"img_size": 380, "last_conv": "top_conv", "expects_0_255": True}
-    preprocessed_img, natural_img, warning, quality_info = _prepare_inputs(image_path, img_size=spec["img_size"])
+    preprocessed_img, natural_img, warning, quality_info, geom = _prepare_inputs(
+        image_path, img_size=spec["img_size"]
+    )
 
     is_demo = False
     grade = 0
@@ -551,16 +646,17 @@ def predict_dr(image_path, output_dir=None, model_path=None):
 
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
     rounded_probs = [round(p, 4) for p in probs]
+    display_cam = _map_cam_to_display(cam, natural_img, geom)
     metrics = compute_screening_metrics(
         rounded_probs,
-        cam=cam,
+        cam=display_cam,
         natural_img=natural_img,
         quality_info=quality_info,
         inference_ms=elapsed_ms,
     )
 
-    # Overlay Grad-CAM on the natural cropped retinal image for clinical legibility
-    overlay = overlay_heatmap(natural_img, cam)
+    # Overlay Grad-CAM on original-proportion fundus image with clean intensity-weighted alpha
+    overlay = overlay_heatmap(natural_img, display_cam)
 
     heatmap_filename = f"heatmap_{uuid.uuid4().hex[:12]}.png"
     if output_dir:
