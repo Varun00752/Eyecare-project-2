@@ -127,8 +127,13 @@ def scan_new():
         flash("Scan analyzed successfully!", "success")
         return redirect(url_for("patient.scan_result", scan_id=scan.id))
 
-    from ml.predict import is_demo_mode
-    return render_template("patient/scan_new.html", is_demo=is_demo_mode())
+    from ml.predict import get_model_status
+    ml_status = get_model_status(load=True)
+    return render_template(
+        "patient/scan_new.html",
+        is_demo=ml_status["demo_mode"],
+        model_error=ml_status["error"],
+    )
 
 
 @patient_bp.route("/scan/<int:scan_id>")

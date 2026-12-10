@@ -6,7 +6,8 @@ import pytest
 from app import create_app
 from config import Config
 from models import db, User, Patient, Scan, Appointment
-from ml.predict import predict_dr
+import ml.predict as ml_predict
+from ml.predict import predict_dr, get_model_status, LABELS
 
 
 @pytest.fixture()
@@ -228,6 +229,11 @@ def test_predict_dr_returns_expected_dict(tmp_path):
     assert len(result["probs"]) == 5
     assert abs(sum(result["probs"]) - 1.0) < 0.02
     assert os.path.exists(tmp_path / result["heatmap_path"])
+    assert LABELS == ["No DR", "Mild", "Moderate", "Severe", "Proliferative DR"]
+    default_model = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "ml", "dr_model.keras"))
+    if os.path.exists(default_model):
+        assert result["demo"] is False
+        assert result["metrics"]["input_size"] == 300
 
 
 def test_api_predict_persists_probs_and_renders_report(app_and_client, tmp_path):
@@ -397,3 +403,57 @@ def test_admin_delete_referenced_procedure_safe(app_and_client):
     )
     assert del_resp.status_code == 200
     assert b"Cannot delete" in del_resp.data
+
+
+def test_corrupt_model_does_not_fallback_to_demo(tmp_path):
+    corrupt_path = tmp_path / "corrupt_model.keras"
+    corrupt_path.write_bytes(b"not-a-valid-keras-zip-archive")
+    sample_img = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "test_assets", "retina_normal.png"))
+    try:
+        status = get_model_status(model_path=str(corrupt_path), load=True)
+        assert status["loaded"] is False
+        assert status["demo_mode"] is False
+        assert status["error"]
+        with pytest.raises(RuntimeError):
+            predict_dr(sample_img, output_dir=str(tmp_path), model_path=str(corrupt_path))
+    finally:
+        ml_predict.load_model_once()
+
+
+def test_missing_or_failed_model_blocked_cleanly_in_routes(app_and_client, monkeypatch, tmp_path):
+    app, client = app_and_client
+    app.config["UPLOAD_FOLDER"] = str(tmp_path / "uploads")
+    app.config["HEATMAP_FOLDER"] = str(tmp_path / "heatmaps")
+    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+    os.makedirs(app.config["HEATMAP_FOLDER"], exist_ok=True)
+
+    client.post(
+        "/login",
+        data={"email": "patient@eyecare.com", "password": "TestPatientPass123!"},
+    )
+    missing_path = str(tmp_path / "missing_v4.keras")
+    monkeypatch.setenv("EYECARE_REQUIRE_REAL_MODEL", "1")
+    orig_load = ml_predict.load_model_once
+    monkeypatch.setattr(ml_predict, "load_model_once", lambda model_path=None: orig_load(model_path=missing_path))
+
+    sample_img = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "test_assets", "retina_normal.png"))
+    with open(sample_img, "rb") as f:
+        resp = client.post(
+            "/api/predict",
+            data={"image": (f, "retina_normal.png")},
+            content_type="multipart/form-data",
+        )
+    assert resp.status_code == 500
+    assert "error" in resp.get_json()
+    with app.app_context():
+        assert Scan.query.count() == 0
+
+    # When a model file exists and errors, scan_new must show unavailability banner, never DEMO MODE
+    monkeypatch.setattr(ml_predict, "_MODEL_LOAD_ERROR", "Simulated load failure")
+    page = client.get("/patient/scan/new")
+    assert page.status_code == 200
+    assert b"AI Screening Model Unavailable" in page.data
+    assert b"DEMO MODE" not in page.data
+
+    monkeypatch.undo()
+    ml_predict.load_model_once()

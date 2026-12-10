@@ -18,6 +18,7 @@ GRADE_ADVICE = {
 _MODEL = None
 _MODEL_LOADED = False
 _MODEL_PATH = None
+_MODEL_LOAD_ERROR = None
 _FAST_PREDICTOR = None
 _FAST_PREDICTOR_KEY = None
 
@@ -27,7 +28,7 @@ def _resolve_model_spec(model):
     in_shape = getattr(model, "input_shape", None)
     if isinstance(in_shape, list):
         in_shape = in_shape[0]
-    img_size = 380
+    img_size = 300
     if in_shape and len(in_shape) >= 3 and isinstance(in_shape[1], int) and in_shape[1] >= 64:
         img_size = int(in_shape[1])
 
@@ -84,8 +85,9 @@ def load_model_once(model_path=None):
     """
     Lazy-load a Keras DR model (defaults to ml/dr_model.keras).
     Reloads automatically if `model_path` changes so multiple models can be benchmarked cleanly.
+    Records load errors explicitly when a model file exists on disk so they are never masked as demo mode.
     """
-    global _MODEL, _MODEL_LOADED, _MODEL_PATH, _FAST_PREDICTOR, _FAST_PREDICTOR_KEY
+    global _MODEL, _MODEL_LOADED, _MODEL_PATH, _MODEL_LOAD_ERROR, _FAST_PREDICTOR, _FAST_PREDICTOR_KEY
     target_path = os.path.abspath(model_path) if model_path else os.path.abspath(
         os.path.join(os.path.dirname(__file__), "dr_model.keras")
     )
@@ -95,6 +97,7 @@ def load_model_once(model_path=None):
     _FAST_PREDICTOR = None
     _FAST_PREDICTOR_KEY = None
     _MODEL_PATH = target_path
+    _MODEL_LOAD_ERROR = None
 
     if os.path.exists(target_path):
         try:
@@ -102,7 +105,8 @@ def load_model_once(model_path=None):
             _MODEL = tf.keras.models.load_model(target_path, compile=False)
             print(f"[ML Module] Successfully loaded real model from {target_path}")
         except Exception as e:
-            print(f"[ML Module] Warning: Failed to load model file ({e}). Falling back to DEMO MODE.")
+            _MODEL_LOAD_ERROR = f"Failed to load trained DR model ({os.path.basename(target_path)}): {e}"
+            print(f"[ML Module] ERROR: {_MODEL_LOAD_ERROR}")
             _MODEL = None
     else:
         print(f"[ML Module] {os.path.basename(target_path)} not found. Running in DEMO MODE.")
@@ -131,9 +135,27 @@ def warmup_model(model_path=None):
         return False
 
 
+def get_model_status(model_path=None, load=True):
+    """Return structured status for the trained DR model (`loaded`, `demo_mode`, `error`)."""
+    target_path = os.path.abspath(model_path) if model_path else os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "dr_model.keras")
+    )
+    if load:
+        model = load_model_once(model_path=target_path)
+    else:
+        model = _MODEL if (_MODEL_LOADED and _MODEL_PATH == target_path) else None
+    return {
+        "loaded": model is not None,
+        "demo_mode": (model is None and _MODEL_LOAD_ERROR is None and not os.path.exists(target_path)),
+        "model_present": os.path.exists(target_path),
+        "error": _MODEL_LOAD_ERROR,
+        "model_path": target_path,
+    }
+
+
 def is_demo_mode():
-    """Returns True if running in fallback demo mode (i.e. model not loaded)."""
-    return load_model_once() is None
+    """Returns True only when running in simulated demo mode (model file absent without load error)."""
+    return load_model_once() is None and _MODEL_LOAD_ERROR is None
 
 
 def is_fundus_photo(img):
@@ -366,7 +388,7 @@ def _square_pad(img):
     return padded
 
 
-def _apply_enhancement(resized_bgr, mode="clahe", img_size=380):
+def _apply_enhancement(resized_bgr, mode="raw", img_size=300):
     """Apply the model-matched retinal enhancement transform to a resized BGR image."""
     if mode == "raw":
         return resized_bgr
@@ -387,7 +409,7 @@ def _apply_enhancement(resized_bgr, mode="clahe", img_size=380):
     )
 
 
-def _prepare_inputs(path, img_size=380, mode="ben_graham"):
+def _prepare_inputs(path, img_size=300, mode="raw"):
     """Return (enhanced_float32_bgr, display_orig_bgr, quality_warning, quality_info, geom)."""
     img, _ = validate_image(path)
     orig_h, orig_w = img.shape[:2]
@@ -616,8 +638,8 @@ def grad_cam(model, preprocessed_img, last_conv="top_conv"):
         _, heatmap, pred_class = runner(img_input)
         return heatmap.numpy(), int(pred_class.numpy())
     except Exception as e:
-        print(f"[ML Grad-CAM] Real Grad-CAM failed ({e}), generating demo heatmap.")
-        return generate_demo_gradcam(preprocessed_img.shape), 0
+        print(f"[ML Grad-CAM] Real Grad-CAM failed ({e}).")
+        raise RuntimeError(f"Real Grad-CAM execution failed: {e}") from e
 
 
 def _regression_to_probs(score):
@@ -635,6 +657,12 @@ def predict_dr(image_path, output_dir=None, model_path=None):
     """
     t0 = time.perf_counter()
     model = load_model_once(model_path=model_path)
+    if _MODEL_LOAD_ERROR:
+        raise RuntimeError(_MODEL_LOAD_ERROR)
+    if model is None and os.environ.get("EYECARE_REQUIRE_REAL_MODEL") == "1":
+        raise RuntimeError(
+            f"Real DR model is required (EYECARE_REQUIRE_REAL_MODEL=1) but was not found at {_MODEL_PATH}."
+        )
     spec = (
         _resolve_model_spec(model)
         if model is not None
@@ -677,8 +705,8 @@ def predict_dr(image_path, output_dir=None, model_path=None):
             cam = cam_t.numpy()
             is_demo = False
         except Exception as e:
-            print(f"[ML Predict] Real inference error ({e}), falling back to demo mode.")
-            model = None
+            print(f"[ML Predict] ERROR: Real inference failed ({e}).")
+            raise RuntimeError(f"Real DR model inference failed: {e}") from e
 
     if model is None:
         # Fallback DEMO MODE when model file is missing or fails

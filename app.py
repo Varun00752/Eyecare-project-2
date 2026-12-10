@@ -140,10 +140,16 @@ def create_app(config_class=Config):
 
     @app.route("/health")
     def health_check():
-        """Lightweight application and database health endpoint."""
+        """Lightweight application, database, and ML model status endpoint."""
         try:
             db.session.execute(text("SELECT 1"))
-            return jsonify({"status": "ok", "database": "connected"}), 200
+            from ml.predict import get_model_status
+            ml_status = get_model_status(load=False)
+            return jsonify({
+                "status": "ok",
+                "database": "connected",
+                "ml_status": "error" if ml_status["error"] else ("loaded" if ml_status["loaded"] else ("present_unloaded" if ml_status["model_present"] else "demo_mode")),
+            }), 200
         except Exception as e:
             app.logger.error(f"[{getattr(g, 'request_id', '-')}] Health check failed: {e}")
             return jsonify({"status": "degraded", "database": "error"}), 503
