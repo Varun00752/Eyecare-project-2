@@ -77,8 +77,8 @@ def procedures():
 
             if not procedure_id or price_min is None or price_max is None:
                 flash("Procedure and valid price ranges are required.", "danger")
-            elif price_min < 0 or price_max < price_min:
-                flash("Invalid price range. Minimum price cannot exceed maximum price.", "danger")
+            elif price_min < 0 or price_max < price_min or price_max > 10000000:
+                flash("Invalid price range. Values must be between 0 and ₹1,00,00,000 with min <= max.", "danger")
             else:
                 existing = HospitalProcedure.query.filter_by(hospital_id=hospital.id, procedure_id=procedure_id).first()
                 if existing:
@@ -168,7 +168,7 @@ def view_scan(scan_id):
     if not linked_appointment:
         abort(403)
 
-    scan = Scan.query.get_or_404(scan_id)
+    scan = db.get_or_404(Scan, scan_id)
     from ml.predict import GRADE_ADVICE, LABELS
     advice = GRADE_ADVICE.get(scan.predicted_grade, "Please consult an ophthalmologist.")
     return render_template(

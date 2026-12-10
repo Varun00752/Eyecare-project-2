@@ -61,7 +61,7 @@
                   <td class="small text-muted">{{ appt.notes or '—' }}</td>
                   <td class="text-end">
                     {% if appt.status == 'pending' %}
-                      <form method="POST" action="{{ url_for('patient.cancel_appointment', appointment_id=appt.id) }}" onsubmit="return confirm('Cancel this appointment?');" class="d-inline">
+                      <form method="POST" action="{{ url_for('patient.cancel_appointment', appointment_id=appt.id) }}" data-confirm="Cancel this appointment?" class="d-inline">
                         <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
                       </form>
                     {% else %}

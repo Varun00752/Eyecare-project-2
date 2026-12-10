@@ -23,7 +23,11 @@ def dashboard():
     patient = current_user.patient
     recent_scans = []
     upcoming_appts = []
+    total_scans = 0
+    total_appts = 0
     if patient:
+        total_scans = Scan.query.filter_by(patient_id=patient.id).count()
+        total_appts = Appointment.query.filter_by(patient_id=patient.id).count()
         recent_scans = Scan.query.filter_by(patient_id=patient.id).order_by(Scan.created_at.desc()).limit(5).all()
         upcoming_appts = (
             Appointment.query.filter_by(patient_id=patient.id)
@@ -36,7 +40,9 @@ def dashboard():
     return render_template(
         "patient/dashboard.html",
         recent_scans=recent_scans,
-        upcoming_appts=upcoming_appts
+        upcoming_appts=upcoming_appts,
+        total_scans=total_scans,
+        total_appts=total_appts,
     )
 
 
@@ -84,7 +90,8 @@ def scan_new():
         except Exception as e:
             if os.path.exists(save_path):
                 os.remove(save_path)
-            flash(f"An unexpected error occurred during image analysis: {str(e)}", "danger")
+            current_app.logger.exception(f"Image analysis error in scan_new: {e}")
+            flash("An unexpected error occurred while analyzing the retinal image. Please verify the file and try again.", "danger")
             return redirect(request.url)
 
         # Save scan to database
@@ -127,7 +134,7 @@ def scan_new():
 @patient_bp.route("/scan/<int:scan_id>")
 @role_required("patient")
 def scan_result(scan_id):
-    scan = Scan.query.get_or_404(scan_id)
+    scan = db.get_or_404(Scan, scan_id)
     # Security: A patient can only see their own scans
     if scan.patient.user_id != current_user.id:
         abort(403)
@@ -164,8 +171,17 @@ def scan_result(scan_id):
 @role_required("patient")
 def scans():
     patient = current_user.patient
-    all_scans = Scan.query.filter_by(patient_id=patient.id).order_by(Scan.created_at.desc()).all() if patient else []
-    return render_template("patient/scans.html", scans=all_scans)
+    grade_filter = request.args.get("grade", "").strip()
+    if patient:
+        q = Scan.query.filter_by(patient_id=patient.id)
+        if grade_filter == "referable":
+            q = q.filter(Scan.predicted_grade >= 2)
+        elif grade_filter in {"0", "1", "2", "3", "4"}:
+            q = q.filter(Scan.predicted_grade == int(grade_filter))
+        all_scans = q.order_by(Scan.created_at.desc()).all()
+    else:
+        all_scans = []
+    return render_template("patient/scans.html", scans=all_scans, selected_grade=grade_filter)
 
 
 @patient_bp.route("/scan/<int:scan_id>/pdf")
@@ -173,7 +189,7 @@ def scans():
 def download_pdf(scan_id):
     # Implemented in Task 9
     from routes.patient_pdf import generate_scan_pdf
-    scan = Scan.query.get_or_404(scan_id)
+    scan = db.get_or_404(Scan, scan_id)
     if scan.patient.user_id != current_user.id:
         abort(403)
     return generate_scan_pdf(scan)
@@ -299,7 +315,7 @@ def appointments():
 @patient_bp.route("/appointments/<int:appointment_id>/cancel", methods=["POST"])
 @role_required("patient")
 def cancel_appointment(appointment_id):
-    appt = Appointment.query.get_or_404(appointment_id)
+    appt = db.get_or_404(Appointment, appointment_id)
     if appt.patient.user_id != current_user.id:
         abort(403)
     # Server-side validation: Only pending appointments can be cancelled

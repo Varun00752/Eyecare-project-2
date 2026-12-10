@@ -45,8 +45,8 @@
   <div class="ed-panel mb-4">
     <form method="GET" action="{{ url_for('main.compare') }}" class="row g-3 align-items-end">
       <div class="col-md-5">
-        <label class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">Procedure *</label>
-        <select name="procedure" class="form-select" required>
+        <label for="compareProcedure" class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">Procedure *</label>
+        <select id="compareProcedure" name="procedure" class="form-select" required>
           <option value="">-- Choose Eye Procedure --</option>
           {% for p in procedures %}
             <option value="{{ p.id }}" {% if selected_procedure == p.id %}selected{% endif %}>
@@ -57,8 +57,8 @@
       </div>
 
       <div class="col-md-4">
-        <label class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">City (Optional)</label>
-        <select name="city" class="form-select">
+        <label for="compareCity" class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">City (Optional)</label>
+        <select id="compareCity" name="city" class="form-select">
           <option value="">All Available Cities</option>
           {% for c in cities %}
             <option value="{{ c }}" {% if selected_city == c %}selected{% endif %}>{{ c }}</option>
@@ -236,12 +236,17 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
     const isHorizontal = (orientation === 'y');
+    const isNarrow = window.innerWidth < 768;
+    const xLabels = formattedLabels.map((pair) => {
+      const maxLen = isNarrow ? (isHorizontal ? 16 : 14) : 40;
+      const shortName = pair[0].length > maxLen ? pair[0].slice(0, maxLen - 1) + '…' : pair[0];
+      return [shortName, pair[1]];
+    });
 
     priceChart = new Chart(chartCanvas, {
       type: 'bar',
-      indexAxis: orientation,
       data: {
-        labels: formattedLabels,
+        labels: xLabels,
         datasets: [
           {
             label: 'Min Starting Price',
@@ -262,6 +267,7 @@ document.addEventListener("DOMContentLoaded", function() {
         ]
       },
       options: {
+        indexAxis: orientation,
         responsive: true,
         maintainAspectRatio: false,
         scales: {
@@ -270,9 +276,10 @@ document.addEventListener("DOMContentLoaded", function() {
             beginAtZero: true,
             grid: { color: isHorizontal ? '#E8E7E1' : 'transparent' },
             ticks: {
-              maxRotation: 0,
+              maxRotation: isHorizontal ? 0 : (isNarrow ? 35 : 0),
               minRotation: 0,
               autoSkip: false,
+              font: { size: isNarrow ? 10 : 12 },
               color: '#3B423E',
               callback: function(value) {
                 if (isHorizontal) {
@@ -288,6 +295,7 @@ document.addEventListener("DOMContentLoaded", function() {
             grid: { color: isHorizontal ? 'transparent' : '#E8E7E1' },
             ticks: {
               autoSkip: false,
+              font: { size: isNarrow ? 11 : 12 },
               color: '#3B423E',
               callback: function(value) {
                 if (!isHorizontal) {
@@ -319,10 +327,15 @@ document.addEventListener("DOMContentLoaded", function() {
     });
   }
 
-  buildChart('x');
-
+  const initialOrientation = window.innerWidth < 768 ? 'y' : 'x';
+  currentOrientation = initialOrientation;
   const btnCol = document.getElementById('btnColumnChart');
   const btnHoriz = document.getElementById('btnHorizontalChart');
+  if (btnCol && btnHoriz) {
+    btnCol.classList.toggle('active', initialOrientation === 'x');
+    btnHoriz.classList.toggle('active', initialOrientation === 'y');
+  }
+  buildChart(initialOrientation);
   if (btnCol && btnHoriz) {
     btnCol.addEventListener('click', () => {
       if (currentOrientation === 'x') return;

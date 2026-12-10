@@ -289,10 +289,18 @@ h3, h4, h5, h6 {
   background-color: var(--forest);
   border-color: var(--forest);
   color: var(--white);
+  --bs-btn-bg: #315A49;
+  --bs-btn-border-color: #315A49;
+  --bs-btn-hover-bg: #224034;
+  --bs-btn-hover-border-color: #224034;
+  --bs-btn-active-bg: #224034;
+  --bs-btn-active-border-color: #224034;
 }
 
 .btn-primary:hover,
-.btn-primary:focus {
+.btn-primary:focus,
+.btn-primary:active,
+.btn-primary.active {
   background-color: var(--forest-dark);
   border-color: var(--forest-dark);
   color: var(--white);
@@ -303,13 +311,22 @@ h3, h4, h5, h6 {
   color: var(--forest);
   border-color: var(--forest);
   background: transparent;
+  --bs-btn-color: #315A49;
+  --bs-btn-border-color: #315A49;
+  --bs-btn-hover-bg: #315A49;
+  --bs-btn-hover-border-color: #315A49;
+  --bs-btn-active-bg: #315A49;
+  --bs-btn-active-border-color: #315A49;
+  --bs-btn-active-color: #FFFFFF;
 }
 
 .btn-outline-primary:hover,
-.btn-outline-primary:focus {
-  background-color: var(--forest);
-  border-color: var(--forest);
-  color: var(--white);
+.btn-outline-primary:focus,
+.btn-outline-primary:active,
+.btn-outline-primary.active {
+  background-color: var(--forest) !important;
+  border-color: var(--forest) !important;
+  color: var(--white) !important;
 }
 
 .btn-champagne {
@@ -502,6 +519,14 @@ h3, h4, h5, h6 {
   background-color: var(--white);
   color: var(--charcoal);
   padding: 0.65rem 0.9rem;
+}
+
+.form-select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  padding-right: 2.25rem;
+  background-position: right 0.75rem center;
 }
 
 .form-control:focus,
@@ -1232,8 +1257,18 @@ h3, h4, h5, h6 {
 .ed-footer {
   background-color: var(--white);
   border-top: 1px solid var(--soft-grey);
-  padding: 3rem 0;
+  padding: 3rem 0 5.25rem;
   color: var(--charcoal-soft);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 2px;
 }
 
 .eyecare-fab {
@@ -1502,6 +1537,12 @@ h3, h4, h5, h6 {
 
   .eyecare-fab-badge {
     display: none;
+  }
+
+  .table thead th,
+  .table tbody td {
+    padding: 0.65rem 0.6rem;
+    font-size: 0.84rem;
   }
 }
 

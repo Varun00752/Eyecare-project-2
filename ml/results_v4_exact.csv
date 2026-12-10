@@ -1,0 +1,16 @@
+filename,predicted_grade,predicted_label,true_grade,confidence,referable_risk,referable_status,decision_margin,certainty_band,attention_coverage,attention_pattern,quality_score,quality_label,inference_ms,warning
+000c1434d8d7.png,2,Moderate,2,0.7422,0.9179,Specialist Referral Advised,0.5759,High Certainty,0.4028,Diffuse Pattern,100,Good,20202.5,
+001639a390f0.png,4,Proliferative DR,4,0.5038,0.9305,Specialist Referral Advised,0.1287,Borderline,0.0709,Localized Focus,100,Good,16832.7,
+0024cdab0c1e.png,1,Mild,1,0.7612,0.1433,Routine Follow-Up,0.6262,High Certainty,0.0641,Localized Focus,100,Good,13230.1,
+002c21358ce6.png,0,No DR,0,0.9976,0.001,Routine Follow-Up,0.9962,High Certainty,0.5427,Diffuse Pattern,100,Good,10782.0,
+005b95c28852.png,0,No DR,0,0.999,0.0003,Routine Follow-Up,0.9983,High Certainty,0.4012,Diffuse Pattern,80,Good,10582.8,
+0083ee8054ee.png,2,Moderate,4,0.7069,0.9592,Specialist Referral Advised,0.5168,High Certainty,0.1978,Localized Focus,100,Good,10571.3,
+0097f532ac9f.png,0,No DR,0,0.9411,0.0369,Routine Follow-Up,0.9192,High Certainty,0.5391,Diffuse Pattern,72,Fair,10271.1,
+00a8624548a9.png,2,Moderate,2,0.7669,0.8833,Specialist Referral Advised,0.6503,High Certainty,0.3534,Regional Cluster,100,Good,10511.7,
+00b74780d31d.png,2,Moderate,2,0.7972,0.9877,Specialist Referral Advised,0.6575,High Certainty,0.1868,Localized Focus,67,Fair,10809.7,Image appears severely out of focus; capture a sharper fundus photo for best reliability.
+00cb6555d108.png,1,Mild,1,0.873,0.0557,Routine Follow-Up,0.8018,High Certainty,0.0863,Localized Focus,100,Good,10653.2,
+0104b032c141.png,2,Moderate,3,0.4439,0.9685,Specialist Referral Advised,0.0185,Borderline,0.0957,Localized Focus,100,Good,10498.0,
+0124dffecf29.png,2,Moderate,1,0.6416,0.6979,Specialist Referral Advised,0.4293,High Certainty,0.4375,Diffuse Pattern,100,Good,10654.6,
+0243404e8a00.png,2,Moderate,4,0.5361,0.7126,Specialist Referral Advised,0.3351,Moderate Certainty,0.3433,Regional Cluster,78,Good,10680.8,
+03c85870824c.png,2,Moderate,3,0.413,0.9332,Specialist Referral Advised,0.0458,Borderline,0.0989,Localized Focus,100,Good,11387.2,
+042470a92154.png,2,Moderate,3,0.633,0.956,Specialist Referral Advised,0.3733,High Certainty,0.1649,Localized Focus,97,Good,11097.2,

@@ -1,5 +1,6 @@
 import os
 import secrets
+from datetime import timedelta
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 IS_VERCEL = bool(os.environ.get("VERCEL"))
@@ -56,7 +57,9 @@ class Config:
     MAX_CONTENT_LENGTH = 10 * 1024 * 1024
     ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg"}
 
-    # Session cookie security
+    # Session cookie security & CSRF
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = IS_VERCEL
+    PERMANENT_SESSION_LIFETIME = timedelta(hours=8)
+    CSRF_ENABLED = True

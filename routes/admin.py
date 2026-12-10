@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request, abort
 from flask_login import login_required, current_user
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload, selectinload
 from routes.auth import role_required
 from models import db, User, Patient, Hospital, Procedure, HospitalProcedure, Scan, Appointment
@@ -75,7 +76,7 @@ def hospitals():
 @admin_bp.route("/hospitals/<int:hospital_id>/<action>", methods=["POST"])
 @role_required("admin")
 def decide_hospital(hospital_id, action):
-    hospital = Hospital.query.get_or_404(hospital_id)
+    hospital = db.get_or_404(Hospital, hospital_id)
     if action == "approve":
         hospital.approved = 1
         flash(f"Hospital '{hospital.name}' has been approved and is now live.", "success")
@@ -101,17 +102,28 @@ def procedures():
             elif Procedure.query.filter_by(name=name).first():
                 flash("Procedure with this name already exists.", "danger")
             else:
-                proc = Procedure(name=name, category=category, description=description)
+                proc = Procedure(name=name[:150], category=category[:100], description=description)
                 db.session.add(proc)
                 db.session.commit()
                 flash(f"Procedure '{name}' added successfully.", "success")
         elif action == "delete":
             proc_id = request.form.get("procedure_id", type=int)
-            proc = Procedure.query.get(proc_id)
+            proc = db.session.get(Procedure, proc_id) if proc_id else None
             if proc:
-                db.session.delete(proc)
-                db.session.commit()
-                flash("Procedure deleted.", "info")
+                linked_appts = Appointment.query.filter_by(procedure_id=proc.id).count()
+                if linked_appts > 0:
+                    flash(
+                        f"Cannot delete '{proc.name}' because {linked_appts} patient appointment(s) reference it.",
+                        "warning",
+                    )
+                else:
+                    try:
+                        db.session.delete(proc)
+                        db.session.commit()
+                        flash("Procedure deleted.", "info")
+                    except IntegrityError:
+                        db.session.rollback()
+                        flash("Unable to delete procedure because it is referenced by existing records.", "danger")
 
         return redirect(url_for("admin.procedures"))
 

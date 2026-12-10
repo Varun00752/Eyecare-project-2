@@ -26,8 +26,8 @@
         <form method="POST" action="{{ url_for('hospital.procedures') }}" class="row g-3 align-items-end">
           <input type="hidden" name="action" value="add">
           <div class="col-md-5">
-            <label class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">Clinical Procedure *</label>
-            <select name="procedure_id" class="form-select" required>
+            <label for="addProcSelect" class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">Clinical Procedure *</label>
+            <select id="addProcSelect" name="procedure_id" class="form-select" required>
               <option value="">-- Choose Procedure --</option>
               {% for p in all_master_procedures %}
                 <option value="{{ p.id }}">{{ p.name }} ({{ p.category }})</option>
@@ -35,12 +35,12 @@
             </select>
           </div>
           <div class="col-md-3">
-            <label class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">Min Price (₹ INR) *</label>
-            <input type="number" name="price_min" class="form-control" placeholder="15000" min="0" step="500" required>
+            <label for="addPriceMin" class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">Min Price (₹ INR) *</label>
+            <input id="addPriceMin" type="number" name="price_min" class="form-control" placeholder="15000" min="0" step="500" required>
           </div>
           <div class="col-md-3">
-            <label class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">Max Price (₹ INR) *</label>
-            <input type="number" name="price_max" class="form-control" placeholder="45000" min="0" step="500" required>
+            <label for="addPriceMax" class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">Max Price (₹ INR) *</label>
+            <input id="addPriceMax" type="number" name="price_max" class="form-control" placeholder="45000" min="0" step="500" required>
           </div>
           <div class="col-md-1">
             <button type="submit" class="btn btn-primary w-100">Add</button>
@@ -73,21 +73,21 @@
                     <td class="fw-semibold">{{ hp.procedure.name }}</td>
                     <td><span class="badge badge-teal">{{ hp.procedure.category }}</span></td>
                     <td>
-                      <form method="POST" action="{{ url_for('hospital.procedures') }}" class="d-inline-flex align-items-center gap-1">
-                        <input type="hidden" name="action" value="add">
-                        <input type="hidden" name="procedure_id" value="{{ hp.procedure_id }}">
-                        <input type="number" name="price_min" value="{{ hp.price_min }}" class="form-control form-control-sm" style="width: 110px;" required>
+                      <input type="number" form="hp-form-{{ hp.id }}" name="price_min" value="{{ hp.price_min }}" min="0" max="10000000" class="form-control form-control-sm" style="width: 110px;" aria-label="Minimum price for {{ hp.procedure.name }}" required>
                     </td>
                     <td>
-                        <input type="number" name="price_max" value="{{ hp.price_max }}" class="form-control form-control-sm" style="width: 110px;" required>
+                      <input type="number" form="hp-form-{{ hp.id }}" name="price_max" value="{{ hp.price_max }}" min="0" max="10000000" class="form-control form-control-sm" style="width: 110px;" aria-label="Maximum price for {{ hp.procedure.name }}" required>
                     </td>
-                    <td class="text-end">
+                    <td class="text-end text-nowrap">
+                      <form id="hp-form-{{ hp.id }}" method="POST" action="{{ url_for('hospital.procedures') }}" class="d-inline">
+                        <input type="hidden" name="action" value="add">
+                        <input type="hidden" name="procedure_id" value="{{ hp.procedure_id }}">
                         <button type="submit" class="btn btn-sm btn-outline-primary me-1">Update</button>
                       </form>
-                      <form method="POST" action="{{ url_for('hospital.procedures') }}" class="d-inline" onsubmit="return confirm('Remove {{ hp.procedure.name }}?');">
+                      <form method="POST" action="{{ url_for('hospital.procedures') }}" class="d-inline" data-confirm="Remove {{ hp.procedure.name }}?">
                         <input type="hidden" name="action" value="delete">
                         <input type="hidden" name="hospital_procedure_id" value="{{ hp.id }}">
-                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                        <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove {{ hp.procedure.name }}"><i class="bi bi-trash"></i></button>
                       </form>
                     </td>
                   </tr>

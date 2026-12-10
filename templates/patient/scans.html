@@ -11,8 +11,20 @@
     <a href="{{ url_for('patient.scan_new') }}" class="btn btn-primary btn-magnetic">Upload New Scan</a>
   </div>
 
-  <div class="medical-disclaimer-box mb-4 small">
-    <strong>Notice:</strong> This is an AI screening aid, not a medical diagnosis. Please consult a qualified ophthalmologist.
+  <div class="medical-disclaimer-box mb-3 small">
+    <strong>Educational / Research Prototype Notice:</strong> This is an AI screening aid, not a medical diagnosis. Please consult a qualified eye-care professional.
+  </div>
+
+  <!-- Grade Filter Bar -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('patient.scans') }}" class="btn btn-sm {% if not selected_grade %}btn-primary{% else %}btn-outline-primary{% endif %}">All Scans</a>
+      <a href="{{ url_for('patient.scans', grade='referable') }}" class="btn btn-sm {% if selected_grade == 'referable' %}btn-primary{% else %}btn-outline-primary{% endif %}">Referable (&ge; Grade 2)</a>
+      {% for g in range(5) %}
+        <a href="{{ url_for('patient.scans', grade=g) }}" class="btn btn-sm {% if selected_grade == (g|string) %}btn-primary{% else %}btn-outline-primary{% endif %}">Grade {{ g }}</a>
+      {% endfor %}
+    </div>
+    <span class="small text-muted">{{ scans|length }} record(s)</span>
   </div>
 
   <div class="card">
@@ -56,9 +68,9 @@
                     {% endif %}
                   </td>
                   <td class="fw-semibold">{{ "%.1f"|format((scan.confidence or 0) * 100) }}%</td>
-                  <td class="text-end">
+                  <td class="text-end text-nowrap">
                     <a href="{{ url_for('patient.scan_result', scan_id=scan.id) }}" class="btn btn-sm btn-outline-primary me-1">View</a>
-                    <a href="{{ url_for('patient.download_pdf', scan_id=scan.id) }}" class="btn btn-sm btn-outline-secondary" title="Download PDF"><i class="bi bi-file-earmark-pdf"></i></a>
+                    <a href="{{ url_for('patient.download_pdf', scan_id=scan.id) }}" class="btn btn-sm btn-outline-secondary" title="Download PDF" aria-label="Download PDF report for scan {{ scan.id }}"><i class="bi bi-file-earmark-pdf"></i></a>
                   </td>
                 </tr>
               {% endfor %}

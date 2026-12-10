@@ -16,12 +16,12 @@
     <form method="POST" action="{{ url_for('admin.procedures') }}" class="row g-3 align-items-end">
       <input type="hidden" name="action" value="add">
       <div class="col-md-4">
-        <label class="form-label ed-field-label">Procedure Name *</label>
-        <input type="text" name="name" class="form-control" placeholder="e.g. Corneal Cross-Linking" required>
+        <label for="adminProcName" class="form-label ed-field-label">Procedure Name *</label>
+        <input id="adminProcName" type="text" name="name" class="form-control" placeholder="e.g. Corneal Cross-Linking" required>
       </div>
       <div class="col-md-2">
-        <label class="form-label ed-field-label">Category *</label>
-        <select name="category" class="form-select" required>
+        <label for="adminProcCat" class="form-label ed-field-label">Category *</label>
+        <select id="adminProcCat" name="category" class="form-select" required>
           <option value="Surgery">Surgery</option>
           <option value="Laser">Laser</option>
           <option value="Injection">Injection</option>
@@ -29,8 +29,8 @@
         </select>
       </div>
       <div class="col-md-4">
-        <label class="form-label ed-field-label">Clinical Description</label>
-        <input type="text" name="description" class="form-control" placeholder="Short clinical summary...">
+        <label for="adminProcDesc" class="form-label ed-field-label">Clinical Description</label>
+        <input id="adminProcDesc" type="text" name="description" class="form-control" placeholder="Short clinical summary...">
       </div>
       <div class="col-md-2">
         <button type="submit" class="btn btn-primary w-100 text-nowrap">Add Procedure</button>
@@ -65,10 +65,10 @@
                   <td class="small text-secondary">{{ p.description or '—' }}</td>
                   <td class="small text-muted">{{ p.hospital_procedures|length }} centers</td>
                   <td class="text-end">
-                    <form method="POST" action="{{ url_for('admin.procedures') }}" class="d-inline" onsubmit="return confirm('Delete procedure {{ p.name }}?');">
+                    <form method="POST" action="{{ url_for('admin.procedures') }}" class="d-inline" data-confirm="Delete procedure {{ p.name }}?">
                       <input type="hidden" name="action" value="delete">
                       <input type="hidden" name="procedure_id" value="{{ p.id }}">
-                      <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                      <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Delete {{ p.name }}"><i class="bi bi-trash"></i></button>
                     </form>
                   </td>
                 </tr>

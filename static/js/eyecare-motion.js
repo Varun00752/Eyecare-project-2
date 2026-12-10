@@ -166,7 +166,35 @@
     sync();
   }
 
+  function initGlobalFormsAndConfirms() {
+    // 1. Inject CSRF token automatically into every same-origin POST form
+    var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    var csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
+    if (csrfToken) {
+      document.querySelectorAll('form[method="POST"], form[method="post"]').forEach(function (form) {
+        if (!form.querySelector('input[name="csrf_token"]')) {
+          var hidden = document.createElement("input");
+          hidden.type = "hidden";
+          hidden.name = "csrf_token";
+          hidden.value = csrfToken;
+          form.appendChild(hidden);
+        }
+      });
+    }
+
+    // 2. Delegated safe confirmation prompt (replaces inline string-interpolated onsubmit handlers)
+    document.addEventListener("submit", function (e) {
+      var form = e.target;
+      if (form && form.dataset && form.dataset.confirm) {
+        if (!window.confirm(form.dataset.confirm)) {
+          e.preventDefault();
+        }
+      }
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
+    initGlobalFormsAndConfirms();
     initScrollProgress();
     initNavbarScrollState();
     initMagneticButtons();

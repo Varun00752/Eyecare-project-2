@@ -53,8 +53,8 @@ def _resolve_model_spec(model):
         preprocess_mode = "clahe"
         model_label = f"EyeCare AI V3 ({img_size}\u00d7{img_size})"
     elif "v4" in mname or img_size == 300:
-        preprocess_mode = "bg_then_clahe"
-        model_label = f"EyeCare AI V4 ({img_size}\u00d7{img_size})"
+        preprocess_mode = "raw"
+        model_label = f"EyeCare AI V4 (EfficientNet-B3 \u00b7 {img_size}\u00d7{img_size})"
     else:
         preprocess_mode = "ben_graham"
         model_label = f"EfficientNet ({img_size}\u00d7{img_size})"
@@ -310,6 +310,8 @@ def validate_image(path):
     h, w = img.shape[:2]
     if h < 100 or w < 100:
         raise ValueError(f"Image too small ({w}x{h}). Minimum size required is 100x100 pixels.")
+    if h > 8000 or w > 8000:
+        raise ValueError(f"Image dimensions too large ({w}x{h}). Maximum supported side is 8000 pixels.")
 
     # Fundus check: dark border around circular orange-red region
     if not is_fundus_photo(img):
@@ -462,10 +464,11 @@ def _map_cam_to_display(cam, display_base, geom):
     return full_cam
 
 
-def preprocess(path, img_size=384, mode="clahe"):
+def preprocess(path, img_size=300, mode="raw"):
     """
-    Preprocess fundus image for active retinal DR model inference.
-    Returns float32 BGR array with pixel values in 0-255.
+    Preprocess fundus image for active retinal DR model inference:
+    crop black borders, preserve aspect ratio via square padding, resize to target size (300x300),
+    returning float32 pixel values in 0-255.
     """
     enhanced_bgr, _, warning, _, _ = _prepare_inputs(path, img_size=img_size, mode=mode)
     return enhanced_bgr, warning
@@ -636,10 +639,10 @@ def predict_dr(image_path, output_dir=None, model_path=None):
         _resolve_model_spec(model)
         if model is not None
         else {
-            "img_size": 384,
+            "img_size": 300,
             "last_conv": "top_conv",
             "expects_0_255": True,
-            "preprocess": "clahe",
+            "preprocess": "raw",
             "model_label": "Demo Simulation Mode",
         }
     )

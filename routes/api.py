@@ -21,6 +21,11 @@ def _is_rate_limited(bucket_key, limit=20, window_seconds=60):
     if current_app.config.get("TESTING"):
         return False
     now = time.monotonic()
+    # Periodically trim stale empty buckets so memory never grows unbounded
+    if len(_RATE_BUCKETS) > 512:
+        stale = [k for k, dq in _RATE_BUCKETS.items() if not dq or (now - dq[-1]) > window_seconds]
+        for k in stale:
+            _RATE_BUCKETS.pop(k, None)
     q = _RATE_BUCKETS[bucket_key]
     while q and (now - q[0]) > window_seconds:
         q.popleft()
@@ -83,7 +88,8 @@ def api_predict():
     except Exception as e:
         if os.path.exists(save_path):
             os.remove(save_path)
-        return jsonify({"error": "Prediction failed", "details": str(e)}), 500
+        current_app.logger.exception(f"/api/predict failure: {e}")
+        return jsonify({"error": "Prediction failed due to an internal error. Please retry with a valid fundus photo."}), 500
 
     scan = Scan(
         patient_id=current_user.patient.id,
@@ -124,7 +130,8 @@ def api_hospitals():
         selectinload(Hospital.hospital_procedures).joinedload(HospitalProcedure.procedure)
     )
     if city:
-        query = query.filter(Hospital.city.ilike(f"%{city}%"))
+        escaped_city = city.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        query = query.filter(Hospital.city.ilike(f"%{escaped_city}%", escape="\\"))
 
     if procedure_id:
         query = query.join(HospitalProcedure).filter(HospitalProcedure.procedure_id == procedure_id)
@@ -296,6 +303,8 @@ def api_chat():
                     predicted_grade=grade,
                     predicted_label=label,
                     confidence=prediction["confidence"],
+                    probs_json=json.dumps(prediction.get("probs", [])),
+                    metrics_json=json.dumps(prediction.get("metrics", {})),
                     is_demo=prediction.get("demo", False),
                 )
                 db.session.add(scan)
@@ -321,7 +330,8 @@ def api_chat():
         except Exception as e:
             if os.path.exists(save_path):
                 os.remove(save_path)
-            return jsonify({"reply": f"Sorry, something went wrong analyzing that image: {str(e)}"})
+            current_app.logger.exception(f"/api/chat image failure: {e}")
+            return jsonify({"reply": "Sorry, an internal error occurred while analyzing that retinal image."}), 500
 
     if not message:
         return jsonify({"reply": "Hi! Ask me about your scan report, what to do next, how to get a fundus retinal image, or any Diabetic Retinopathy questions."})

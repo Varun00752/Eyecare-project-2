@@ -30,14 +30,14 @@
     </div>
     <div class="col-sm-6 col-lg-3">
       <div class="stat-card h-100">
-        <div class="stat-card-label mb-2">Recent Scans</div>
-        <div class="stat-card-value text-forest">{{ recent_scans|length }}</div>
+        <div class="stat-card-label mb-2">Total Scans</div>
+        <div class="stat-card-value text-forest">{{ total_scans if total_scans is defined else recent_scans|length }}</div>
       </div>
     </div>
     <div class="col-sm-6 col-lg-3">
       <div class="stat-card h-100">
         <div class="stat-card-label mb-2">Appointments</div>
-        <div class="stat-card-value text-forest">{{ upcoming_appts|length }}</div>
+        <div class="stat-card-value text-forest">{{ total_appts if total_appts is defined else upcoming_appts|length }}</div>
       </div>
     </div>
   </div>
@@ -65,7 +65,7 @@
                 <tbody>
                   {% for scan in recent_scans %}
                     <tr>
-                      <td class="small">{{ scan.created_at.strftime('%d %b %Y') }}</td>
+                      <td class="small text-nowrap">{{ scan.created_at.strftime('%d %b %Y') }}</td>
                       <td>
                         {% if scan.predicted_grade <= 1 %}
                           <span class="badge badge-teal">Grade {{ scan.predicted_grade }}: {{ scan.predicted_label }}</span>
@@ -76,9 +76,9 @@
                         {% endif %}
                       </td>
                       <td class="small fw-semibold">{{ "%.1f"|format((scan.confidence or 0) * 100) }}%</td>
-                      <td class="text-end">
+                      <td class="text-end text-nowrap">
                         <a href="{{ url_for('patient.scan_result', scan_id=scan.id) }}" class="btn btn-sm btn-outline-primary">Open</a>
-                        <a href="{{ url_for('patient.download_pdf', scan_id=scan.id) }}" class="btn btn-sm btn-outline-secondary" title="Download PDF"><i class="bi bi-file-earmark-pdf"></i></a>
+                        <a href="{{ url_for('patient.download_pdf', scan_id=scan.id) }}" class="btn btn-sm btn-outline-secondary" title="Download PDF" aria-label="Download PDF report for scan {{ scan.id }}"><i class="bi bi-file-earmark-pdf"></i></a>
                       </td>
                     </tr>
                   {% endfor %}

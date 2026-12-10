@@ -267,3 +267,133 @@ def test_api_predict_persists_probs_and_renders_report(app_and_client, tmp_path)
     assert pdf_resp.status_code == 200
     assert pdf_resp.headers["Content-Type"].startswith("application/pdf")
     assert pdf_resp.data.startswith(b"%PDF")
+
+    # Verify history filter works
+    filtered = client.get(f"/patient/scans?grade={payload['grade']}")
+    assert filtered.status_code == 200
+    assert f"#{scan_id}".encode() in filtered.data
+
+
+def test_auth_hardening_and_password_change(client):
+    # Security headers present
+    home = client.get("/")
+    assert home.headers.get("X-Content-Type-Options") == "nosniff"
+    assert home.headers.get("X-Frame-Options") == "SAMEORIGIN"
+    assert home.headers.get("Referrer-Policy") == "strict-origin-when-cross-origin"
+
+    # Unknown substring email must NEVER fall back to admin@eyecare.com
+    bogus = client.post(
+        "/login/admin",
+        data={"email": "attacker_admin@evil.com", "password": "TestAdminPass123!"},
+        follow_redirects=False,
+    )
+    assert bogus.status_code == 200
+    assert client.get("/admin/dashboard").status_code == 302
+
+    # Open redirect protection on ?next=https://evil.com
+    login_ext = client.post(
+        "/login/patient?next=https://evil.com",
+        data={"email": "patient@eyecare.com", "password": "TestPatientPass123!"},
+        follow_redirects=False,
+    )
+    assert login_ext.status_code == 302
+    assert "evil.com" not in login_ext.headers["Location"]
+    assert "/patient/dashboard" in login_ext.headers["Location"]
+
+    # Password too short rejected cleanly on registration
+    client.get("/logout")
+    weak_reg = client.post(
+        "/register/patient",
+        data={"name": "Short Pass", "email": "short@example.com", "password": "123"},
+    )
+    assert b"at least 8 characters" in weak_reg.data
+
+    # Change password flow works cleanly
+    client.post(
+        "/login/patient",
+        data={"email": "patient@eyecare.com", "password": "TestPatientPass123!"},
+    )
+    pw_resp = client.post(
+        "/account/password",
+        data={
+            "current_password": "TestPatientPass123!",
+            "new_password": "NewStrongPass123!",
+            "confirm_password": "NewStrongPass123!",
+        },
+        follow_redirects=False,
+    )
+    assert pw_resp.status_code == 302
+    client.get("/logout")
+
+    # Old password rejected, new password accepted
+    old_try = client.post(
+        "/login/patient",
+        data={"email": "patient@eyecare.com", "password": "TestPatientPass123!"},
+        follow_redirects=False,
+    )
+    assert old_try.status_code == 200
+    new_try = client.post(
+        "/login/patient",
+        data={"email": "patient@eyecare.com", "password": "NewStrongPass123!"},
+        follow_redirects=False,
+    )
+    assert new_try.status_code == 302
+    assert "/patient/dashboard" in new_try.headers["Location"]
+
+
+def test_csrf_enforced_when_enabled(app_and_client):
+    app, client = app_and_client
+    app.config["ENFORCE_CSRF_IN_TESTS"] = True
+
+    # Missing CSRF token on POST form must return 403
+    forged = client.post(
+        "/login/patient",
+        data={"email": "patient@eyecare.com", "password": "TestPatientPass123!"},
+    )
+    assert forged.status_code == 403
+
+    # Extract meta CSRF token from login page and submit legitimately
+    page = client.get("/login/patient")
+    assert page.status_code == 200
+    import re
+    m = re.search(rb'<meta name="csrf-token" content="([^"]+)"', page.data)
+    assert m is not None
+    token = m.group(1).decode()
+
+    legit = client.post(
+        "/login/patient",
+        data={
+            "email": "patient@eyecare.com",
+            "password": "TestPatientPass123!",
+            "csrf_token": token,
+        },
+        follow_redirects=False,
+    )
+    assert legit.status_code == 302
+    assert "/patient/dashboard" in legit.headers["Location"]
+
+
+def test_admin_delete_referenced_procedure_safe(app_and_client):
+    app, client = app_and_client
+    future_date = (date.today() + timedelta(days=5)).isoformat()
+    client.post(
+        "/login/patient",
+        data={"email": "patient@eyecare.com", "password": "TestPatientPass123!"},
+    )
+    client.post(
+        "/patient/book/1",
+        data={"procedure_id": "1", "appt_date": future_date, "idempotency_key": "ref-proc-check"},
+    )
+    client.get("/logout")
+
+    client.post(
+        "/login/admin",
+        data={"email": "admin@eyecare.com", "password": "TestAdminPass123!"},
+    )
+    del_resp = client.post(
+        "/admin/procedures",
+        data={"action": "delete", "procedure_id": "1"},
+        follow_redirects=True,
+    )
+    assert del_resp.status_code == 200
+    assert b"Cannot delete" in del_resp.data

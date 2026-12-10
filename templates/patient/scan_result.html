@@ -90,11 +90,14 @@
 
           <div class="mb-3">
             <div class="d-flex justify-content-between small mb-1 ed-theatre-muted">
-              <span>Inference Confidence</span>
+              <span>Model Softmax Confidence</span>
               <strong class="text-white">{{ "%.1f"|format((scan.confidence or 0) * 100) }}%</strong>
             </div>
             <div class="progress" style="height: 6px; background: rgba(255,255,255,0.12);">
               <div class="progress-bar" role="progressbar" style="width: {{ (scan.confidence or 0) * 100 }}%; background: var(--champagne);" aria-valuenow="{{ (scan.confidence or 0) * 100 }}" aria-valuemin="0" aria-valuemax="100"></div>
+            </div>
+            <div class="small mt-1 ed-theatre-muted" style="font-size: 0.8rem;">
+              Statistical class probability from the neural network, distinct from clinical diagnostic certainty.
             </div>
           </div>
 
@@ -286,9 +289,9 @@
   {% endif %}
 
   <!-- Mandatory AI Medical Disclaimer -->
-  <div class="medical-disclaimer-box">
-    <div class="ed-eyebrow mb-1">Mandatory Medical Disclaimer</div>
-    <p class="mb-0 small">This is an AI screening aid, not a medical diagnosis. Please consult a qualified ophthalmologist.</p>
+  <div class="medical-disclaimer-box mb-5">
+    <div class="ed-eyebrow mb-1">Educational / Research Prototype Notice</div>
+    <p class="mb-0 small">EyeCare AI is an educational/research screening prototype and is NOT a substitute for examination by a qualified eye-care professional or ophthalmologist.</p>
   </div>
 </div>
 {% endblock %}

@@ -94,7 +94,7 @@
                   <td><span class="badge badge-teal">{{ h.hospital_procedures|length }} procedures</span></td>
                   <td><a href="{{ url_for('main.hospital_detail', hospital_id=h.id) }}" target="_blank" class="small text-decoration-none text-forest">View Listing</a></td>
                   <td class="text-end">
-                    <form method="POST" action="{{ url_for('admin.decide_hospital', hospital_id=h.id, action='reject') }}" class="d-inline" onsubmit="return confirm('Revoke approval for {{ h.name }}?');">
+                    <form method="POST" action="{{ url_for('admin.decide_hospital', hospital_id=h.id, action='reject') }}" class="d-inline" data-confirm="Revoke approval for {{ h.name }}?">
                       <button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
                     </form>
                   </td>

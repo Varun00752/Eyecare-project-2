@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#F6F4EF">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{% block title %}EyeCare AI — Diabetic Retinopathy Screening &amp; Eye Care Network{% endblock %}</title>
   {% set seo_desc %}{% block meta_description %}EyeCare AI provides AI-assisted diabetic retinopathy screening with Grad-CAM explainability, an eye hospital directory, procedure price comparisons, and appointment booking.{% endblock %}{% endset %}
   <meta name="description" content="{{ seo_desc|trim }}">
@@ -42,7 +43,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <!-- Editorial Medical Luxury Design System -->
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='48') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='51') }}">
   {% block schema %}{% endblock %}
   {% block head %}{% endblock %}
 </head>
@@ -120,7 +121,12 @@
               <ul class="dropdown-menu dropdown-menu-end shadow-sm border p-2 mt-2" aria-labelledby="userDropdown">
                 <li><span class="dropdown-item-text text-muted small">{{ current_user.email }}</span></li>
                 <li><hr class="dropdown-divider my-2"></li>
-                <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('auth.change_password') }}"><i class="bi bi-shield-lock me-2"></i>Change Password</a></li>
+                <li>
+                  <form method="POST" action="{{ url_for('auth.logout') }}" class="m-0">
+                    <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</button>
+                  </form>
+                </li>
               </ul>
             </li>
           {% else %}
@@ -197,8 +203,8 @@
 
         <div class="col-lg-5">
           <div class="medical-disclaimer-box">
-            <div class="ed-eyebrow mb-1">Clinical Notice</div>
-            <p class="mb-0 small">This is an AI screening aid, not a medical diagnosis. Please consult a qualified ophthalmologist.</p>
+            <div class="ed-eyebrow mb-1">Educational &amp; Research Notice</div>
+            <p class="mb-0 small">EyeCare AI is an educational/research screening prototype, not a medical diagnosis. Please consult a qualified eye-care professional.</p>
           </div>
         </div>
       </div>
@@ -249,10 +255,10 @@
 
     <form class="eyecare-chat-input-area" id="eyecareChatForm">
       <input type="file" id="eyecareChatFile" accept="image/png,image/jpeg" class="d-none">
-      <button type="button" class="btn btn-outline-secondary btn-sm px-2" id="eyecareChatAttachBtn" title="Upload retinal fundus image">
+      <button type="button" class="btn btn-outline-secondary btn-sm px-2" id="eyecareChatAttachBtn" title="Upload retinal fundus image" aria-label="Attach retinal fundus image">
         <i class="bi bi-paperclip"></i>
       </button>
-      <input type="text" class="form-control form-control-sm" id="eyecareChatInput" placeholder="Ask a question or paste report..." autocomplete="off">
+      <input type="text" class="form-control form-control-sm" id="eyecareChatInput" placeholder="Ask a question or paste report..." aria-label="Chat message" autocomplete="off">
       <button type="submit" class="btn btn-sm btn-primary px-3" aria-label="Send message">
         <i class="bi bi-send-fill"></i>
       </button>
@@ -263,7 +269,7 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-  <script src="{{ url_for('static', filename='js/eyecare-motion.js', v='4') }}"></script>
+  <script src="{{ url_for('static', filename='js/eyecare-motion.js', v='5') }}"></script>
 
   <!-- Chatbot Drawer Script -->
   <script>
@@ -282,7 +288,16 @@
         if (drawer.classList.contains('open')) input.focus();
       });
 
-      closeBtn.addEventListener('click', () => drawer.classList.remove('open'));
+      closeBtn.addEventListener('click', () => {
+        drawer.classList.remove('open');
+        toggleBtn.focus();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && drawer.classList.contains('open')) {
+          drawer.classList.remove('open');
+          toggleBtn.focus();
+        }
+      });
       attachBtn.addEventListener('click', () => fileInput.click());
 
       fileInput.addEventListener('change', () => {
@@ -303,12 +318,17 @@
       function appendBubble(text, sender, actions) {
         const div = document.createElement('div');
         div.className = 'chat-bubble ' + sender;
-        div.innerHTML = sender === 'bot' ? formatBotText(text) : text.replace(/</g, '&lt;');
+        if (sender === 'bot') {
+          div.innerHTML = formatBotText(text);
+        } else {
+          div.textContent = text;
+        }
 
         if (actions && actions.length > 0) {
           const actWrap = document.createElement('div');
           actWrap.className = 'd-flex flex-wrap gap-2 mt-2';
           actions.forEach(a => {
+            if (!a || typeof a.url !== 'string' || !a.url.startsWith('/')) return;
             const link = document.createElement('a');
             link.href = a.url;
             link.className = 'btn btn-sm btn-primary py-1 px-2';

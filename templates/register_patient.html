@@ -13,28 +13,28 @@
 
         <form method="POST" action="{{ url_for('auth.register_patient') }}">
           <div class="mb-3">
-            <label for="name" class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">Full Name *</label>
+            <label for="name" class="form-label ed-field-label">Full Name *</label>
             <input type="text" class="form-control" id="name" name="name" placeholder="Ramesh Kumar" required>
           </div>
 
           <div class="row g-3 mb-3">
             <div class="col-md-6">
-              <label for="email" class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">Email Address *</label>
+              <label for="email" class="form-label ed-field-label">Email Address *</label>
               <input type="email" class="form-control" id="email" name="email" placeholder="patient@example.com" required>
             </div>
             <div class="col-md-6">
-              <label for="password" class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">Password *</label>
-              <input type="password" class="form-control" id="password" name="password" placeholder="••••••••" required>
+              <label for="password" class="form-label ed-field-label">Password (min 8 chars) *</label>
+              <input type="password" class="form-control" id="password" name="password" minlength="8" placeholder="At least 8 characters" required>
             </div>
           </div>
 
           <div class="row g-3 mb-3">
             <div class="col-md-4">
-              <label for="age" class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">Age</label>
+              <label for="age" class="form-label ed-field-label">Age</label>
               <input type="number" class="form-control" id="age" name="age" min="1" max="120" placeholder="45">
             </div>
             <div class="col-md-4">
-              <label for="gender" class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">Gender</label>
+              <label for="gender" class="form-label ed-field-label">Gender</label>
               <select class="form-select" id="gender" name="gender">
                 <option value="">Select</option>
                 <option value="Male">Male</option>
@@ -43,13 +43,13 @@
               </select>
             </div>
             <div class="col-md-4">
-              <label for="diabetes_years" class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">Diabetes (Yrs)</label>
+              <label for="diabetes_years" class="form-label ed-field-label">Diabetes (Yrs)</label>
               <input type="number" class="form-control" id="diabetes_years" name="diabetes_years" min="0" max="60" placeholder="5">
             </div>
           </div>
 
           <div class="mb-3">
-            <label for="phone" class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">Phone Number</label>
+            <label for="phone" class="form-label ed-field-label">Phone Number</label>
             <input type="tel" class="form-control" id="phone" name="phone" placeholder="+91 98765 43210">
           </div>
 

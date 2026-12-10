@@ -202,8 +202,8 @@ def generate_scan_pdf(scan):
             Paragraph(f"<font color='{g_color.hexval()}'><b>Grade {scan.predicted_grade} &bull; {scan.predicted_label}</b></font>", normal_style)
         ],
         [
-            Paragraph("<b>Inference Confidence Score:</b>", normal_style),
-            Paragraph(f"<b>{(scan.confidence or 0) * 100:.1f}%</b>", normal_style)
+            Paragraph("<b>Model Softmax Confidence:</b>", normal_style),
+            Paragraph(f"<b>{(scan.confidence or 0) * 100:.1f}%</b> (statistical model probability, not clinical certainty)", normal_style)
         ],
         [
             Paragraph("<b>Recommended Clinical Action:</b>", normal_style),
@@ -290,10 +290,10 @@ def generate_scan_pdf(scan):
 
     # 5. Mandatory Medical Disclaimer Box
     disclaimer_text = (
-        "<b>MANDATORY MEDICAL DISCLAIMER:</b><br/>"
-        "This is an AI screening aid, not a medical diagnosis. Please consult a qualified ophthalmologist. "
-        "Automated grading is intended for preliminary screening assistance and triage in educational/demo settings. "
-        "Clinical intervention or treatment decisions must be made solely by certified ophthalmic physicians."
+        "<b>EDUCATIONAL &amp; RESEARCH PROTOTYPE NOTICE:</b><br/>"
+        "EyeCare AI is an educational/research AI screening prototype and is NOT a medical diagnosis or a substitute for "
+        "examination by a qualified ophthalmologist or eye-care professional. Model confidence percentages represent neural "
+        "network softmax probabilities, not clinical diagnostic certainty."
     )
     disclaimer_p = Paragraph(disclaimer_text, disclaimer_style)
     disclaimer_table = Table([[disclaimer_p]], colWidths=[540])

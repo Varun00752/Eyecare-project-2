@@ -1,9 +1,11 @@
 import os
+import hmac
+import secrets
 import uuid
 import logging
 import threading
 import time
-from flask import Flask, render_template, flash, redirect, request, send_from_directory, jsonify, g
+from flask import Flask, render_template, flash, redirect, request, send_from_directory, jsonify, g, session, abort
 from flask_login import LoginManager
 from sqlalchemy import inspect, text
 from config import Config
@@ -90,16 +92,50 @@ def create_app(config_class=Config):
     if not app.logger.handlers:
         logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 
+    def _get_csrf_token():
+        token = session.get("_csrf_token")
+        if not token:
+            token = secrets.token_urlsafe(32)
+            session["_csrf_token"] = token
+        return token
+
+    app.jinja_env.globals["csrf_token"] = _get_csrf_token
+
     @app.before_request
     def _attach_request_id():
         g.request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
         g.request_start = time.monotonic()
+
+    @app.before_request
+    def _verify_csrf():
+        if request.method not in ("POST", "PUT", "PATCH", "DELETE"):
+            return
+        if not app.config.get("CSRF_ENABLED", True):
+            return
+        if app.config.get("TESTING") and not app.config.get("ENFORCE_CSRF_IN_TESTS"):
+            return
+        # Exempt stateless API endpoints from HTML form CSRF check (protected via auth/rate limits)
+        if request.path.startswith("/api/"):
+            return
+        expected = session.get("_csrf_token") or ""
+        provided = (
+            request.form.get("csrf_token")
+            or request.headers.get("X-CSRFToken")
+            or request.headers.get("X-CSRF-Token")
+            or ""
+        )
+        if not expected or not provided or not hmac.compare_digest(str(expected), str(provided)):
+            app.logger.warning(f"[{getattr(g, 'request_id', '-')}] CSRF validation failed on {request.path}")
+            abort(403)
 
     @app.after_request
     def _add_security_and_trace_headers(response):
         response.headers.setdefault("X-Request-ID", getattr(g, "request_id", ""))
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        response.headers.setdefault("X-XSS-Protection", "0")
         return response
 
     @app.route("/health")

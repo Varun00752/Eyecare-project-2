@@ -36,8 +36,8 @@
   <div class="ed-panel mb-4">
     <form method="GET" action="{{ url_for('main.hospitals') }}" class="row g-3 align-items-end">
       <div class="col-md-5">
-        <label class="form-label ed-field-label">Procedure</label>
-        <select name="procedure" class="form-select">
+        <label for="filterProcedure" class="form-label ed-field-label">Procedure</label>
+        <select id="filterProcedure" name="procedure" class="form-select">
           <option value="">All Eye Procedures</option>
           {% for p in procedures %}
             <option value="{{ p.id }}" {% if selected_procedure == p.id %}selected{% endif %}>{{ p.name }} ({{ p.category }})</option>
@@ -46,8 +46,8 @@
       </div>
 
       <div class="col-md-4">
-        <label class="form-label ed-field-label">City</label>
-        <select name="city" class="form-select">
+        <label for="filterCity" class="form-label ed-field-label">City</label>
+        <select id="filterCity" name="city" class="form-select">
           <option value="">All Cities</option>
           {% for c in cities %}
             <option value="{{ c }}" {% if selected_city == c %}selected{% endif %}>{{ c }}</option>

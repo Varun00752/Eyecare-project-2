@@ -85,7 +85,7 @@
               <label for="password" class="form-label small text-uppercase text-sage fw-semibold" style="letter-spacing: 0.1em; font-size: 0.7rem;">Password</label>
               <div class="input-group">
                 <input type="password" class="form-control" id="password" name="password" placeholder="Enter your password" required>
-                <button class="btn btn-outline-secondary" type="button" id="togglePasswordBtn" title="Show/Hide Password">
+                <button class="btn btn-outline-secondary" type="button" id="togglePasswordBtn" title="Show/Hide Password" aria-label="Show or hide password">
                   <i class="bi bi-eye" id="togglePasswordIcon"></i>
                 </button>
               </div>
@@ -95,6 +95,10 @@
               Sign In to {{ portal_role|title }} Portal
             </button>
           </form>
+
+          <p class="small text-muted text-center mb-3">
+            Need to reset or update a password? Sign in to use <strong>Change Password</strong> in the account menu, or contact a system administrator.
+          </p>
 
           {% if demo_email %}
             <div class="p-3 border mb-3" style="background: var(--ivory); border-color: var(--soft-grey) !important;">

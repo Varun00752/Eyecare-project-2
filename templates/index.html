@@ -123,12 +123,12 @@
 
         <div class="ed-intro__stat-row ed-reveal">
           <div class="ed-intro__stat">
-            <strong>380 &times; 380</strong>
-            <span>Ben Graham local-normalized fundus input resolution</span>
+            <strong>300 &times; 300</strong>
+            <span>Aspect-preserved padded RGB fundus input resolution</span>
           </div>
           <div class="ed-intro__stat">
-            <strong>PDF + DICOM-ready</strong>
-            <span>Downloadable clinical summary for specialist review</span>
+            <strong>Structured PDF Dossier</strong>
+            <span>Downloadable clinical screening summary for specialist review</span>
           </div>
         </div>
       </div>
@@ -149,22 +149,22 @@
           </p>
 
           <div class="ed-theatre__steps" id="theatreSteps">
-            <div class="ed-theatre__step is-active" data-step="0">
+            <div class="ed-theatre__step is-active" data-step="0" tabindex="0" role="button">
               <div class="ed-theatre__step-num">01 &bull; Fundus Validation</div>
               <h3>Border &amp; Illumination Verification</h3>
               <p>Confirms minimum resolution, dark circular margins, and retinal orange-red chromaticity.</p>
             </div>
-            <div class="ed-theatre__step" data-step="1">
-              <div class="ed-theatre__step-num">02 &bull; Feature Extraction</div>
-              <h3>Ben Graham Normalization &amp; Scan</h3>
-              <p>Crops black borders and enhances microvascular contrast across exudates and hemorrhages.</p>
+            <div class="ed-theatre__step" data-step="1" tabindex="0" role="button">
+              <div class="ed-theatre__step-num">02 &bull; Aspect-Preserved Prep</div>
+              <h3>Border Cropping &amp; Padding</h3>
+              <p>Crops black borders, preserves retinal proportions via square padding, and resizes to 300&times;300 RGB.</p>
             </div>
-            <div class="ed-theatre__step" data-step="2">
+            <div class="ed-theatre__step" data-step="2" tabindex="0" role="button">
               <div class="ed-theatre__step-num">03 &bull; Grad-CAM Explainability</div>
               <h3>Spatial Attention Heatmap Reveal</h3>
               <p>Gradients from the final convolutional layer highlight focal lesions driving the prediction.</p>
             </div>
-            <div class="ed-theatre__step" data-step="3">
+            <div class="ed-theatre__step" data-step="3" tabindex="0" role="button">
               <div class="ed-theatre__step-num">04 &bull; Clinical Triage</div>
               <h3>5-Grade Classification &amp; Guidance</h3>
               <p>Outputs severity grade (0–4), confidence distribution, PDF report, and specialist routing.</p>
@@ -227,7 +227,7 @@
       </div>
 
       <div class="ed-grades__list" id="gradeTimelineList">
-        <article class="ed-grade-item is-active" data-grade="0" data-caption="Grade 0 — Healthy Retinal Vasculature">
+        <article class="ed-grade-item is-active" data-grade="0" data-caption="Grade 0 — Healthy Retinal Vasculature" tabindex="0" role="button">
           <div class="ed-grade-item__header">
             <span class="ed-grade-item__num">Grade 00</span>
             <span class="badge badge-teal">Annual Screening</span>
@@ -236,7 +236,7 @@
           <p class="text-secondary small mb-0">No visible microaneurysms or retinal lesions. Continue routine glycemic control and repeat screening every 12 months.</p>
         </article>
 
-        <article class="ed-grade-item" data-grade="1" data-caption="Grade 1 — Early Microaneurysms">
+        <article class="ed-grade-item" data-grade="1" data-caption="Grade 1 — Early Microaneurysms" tabindex="0" role="button">
           <div class="ed-grade-item__header">
             <span class="ed-grade-item__num">Grade 01</span>
             <span class="badge badge-teal">6–12 Months</span>
@@ -245,7 +245,7 @@
           <p class="text-secondary small mb-0">Isolated microaneurysms appear in small retinal capillaries. Tighten blood sugar and blood pressure management and re-screen in 6–12 months.</p>
         </article>
 
-        <article class="ed-grade-item" data-grade="2" data-caption="Grade 2 — Hemorrhages &amp; Exudates">
+        <article class="ed-grade-item" data-grade="2" data-caption="Grade 2 — Hemorrhages &amp; Exudates" tabindex="0" role="button">
           <div class="ed-grade-item__header">
             <span class="ed-grade-item__num">Grade 02</span>
             <span class="badge badge-champagne">Consult 1–3 Months</span>
@@ -254,7 +254,7 @@
           <p class="text-secondary small mb-0">More prominent microaneurysms, dot-blot hemorrhages, or hard exudates. Specialist ophthalmology evaluation is recommended within 1–3 months.</p>
         </article>
 
-        <article class="ed-grade-item" data-grade="3" data-caption="Grade 3 — Extensive Retinal Ischemia">
+        <article class="ed-grade-item" data-grade="3" data-caption="Grade 3 — Extensive Retinal Ischemia" tabindex="0" role="button">
           <div class="ed-grade-item__header">
             <span class="ed-grade-item__num">Grade 03</span>
             <span class="badge bg-warning-subtle text-dark border">Urgent Review</span>
@@ -263,7 +263,7 @@
           <p class="text-secondary small mb-0">Widespread vascular blockage signals high risk of neovascularization. Urgent ophthalmologist consultation is advised.</p>
         </article>
 
-        <article class="ed-grade-item" data-grade="4" data-caption="Grade 4 — Neovascularization &amp; Attention Map">
+        <article class="ed-grade-item" data-grade="4" data-caption="Grade 4 — Neovascularization &amp; Attention Map" tabindex="0" role="button">
           <div class="ed-grade-item__header">
             <span class="ed-grade-item__num">Grade 04</span>
             <span class="badge bg-danger-subtle text-danger border">Immediate Care</span>
@@ -314,8 +314,8 @@
         <article class="ed-stage-card">
           <div class="ed-stage-card__num">03</div>
           <div>
-            <h3>Ben Graham Enhancement</h3>
-            <p>Crops black borders, resizes to 380&times;380, and normalizes local illumination to surface fine lesions.</p>
+            <h3>Retinal Preprocessing</h3>
+            <p>Crops black borders, preserves retinal aspect ratio with square padding, and scales to 300&times;300 RGB.</p>
           </div>
         </article>
 
@@ -323,7 +323,7 @@
           <div class="ed-stage-card__num">04</div>
           <div>
             <h3>Deep Learning Grading</h3>
-            <p>EfficientNet model evaluates 5 DR classes with calibrated softmax probabilities or demo fallback.</p>
+            <p>EfficientNet-B3 evaluates 5 DR classes with calibrated softmax probabilities or demo fallback.</p>
           </div>
         </article>
 
@@ -465,6 +465,12 @@
 
     gradeItems.forEach((item) => {
       item.addEventListener("click", () => activateGrade(item.dataset.grade));
+      item.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          activateGrade(item.dataset.grade);
+        }
+      });
     });
 
     const reducedMotion = window.EyeCareMotion && window.EyeCareMotion.reducedMotion;
@@ -543,6 +549,12 @@
 
     theatreSteps.forEach((step, idx) => {
       step.addEventListener("click", () => setTheatreStep(idx));
+      step.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          setTheatreStep(idx);
+        }
+      });
     });
 
     if (theatreStepsContainer) {

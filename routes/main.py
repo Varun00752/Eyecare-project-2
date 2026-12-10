@@ -1,4 +1,5 @@
 import os
+from xml.sax.saxutils import escape as xml_escape
 from flask import Blueprint, render_template, request, abort, Response
 from sqlalchemy.orm import selectinload, joinedload
 from models import db, Hospital, Procedure, HospitalProcedure
@@ -39,7 +40,8 @@ def hospitals():
     )
 
     if city:
-        query = query.filter(Hospital.city.ilike(f"%{city}%"))
+        escaped_city = city.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        query = query.filter(Hospital.city.ilike(f"%{escaped_city}%", escape="\\"))
 
     if procedure_id:
         query = query.join(HospitalProcedure).filter(HospitalProcedure.procedure_id == procedure_id)
@@ -62,7 +64,7 @@ def hospitals():
 
 @main_bp.route("/hospitals/<int:hospital_id>")
 def hospital_detail(hospital_id):
-    hospital = Hospital.query.get_or_404(hospital_id)
+    hospital = db.get_or_404(Hospital, hospital_id)
     if hospital.approved != 1:
         # Only allow admin or the hospital owner to preview unapproved hospital page
         from flask_login import current_user
@@ -97,7 +99,7 @@ def compare():
     selected_procedure_obj = None
 
     if procedure_id:
-        selected_procedure_obj = Procedure.query.get(procedure_id)
+        selected_procedure_obj = db.session.get(Procedure, procedure_id)
         # Query only approved hospitals offering this procedure
         query = (
             HospitalProcedure.query.join(Hospital)
@@ -109,7 +111,8 @@ def compare():
         )
 
         if city:
-            query = query.filter(Hospital.city.ilike(f"%{city}%"))
+            escaped_city = city.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            query = query.filter(Hospital.city.ilike(f"%{escaped_city}%", escape="\\"))
 
         # Sort by minimum price ascending so cheapest comes first
         comparison_results = query.order_by(HospitalProcedure.price_min.asc()).all()
@@ -168,9 +171,9 @@ def sitemap_xml():
     for loc, freq, prio in urls:
         xml_items.append(
             f"  <url>\n"
-            f"    <loc>{loc}</loc>\n"
-            f"    <changefreq>{freq}</changefreq>\n"
-            f"    <priority>{prio}</priority>\n"
+            f"    <loc>{xml_escape(loc)}</loc>\n"
+            f"    <changefreq>{xml_escape(freq)}</changefreq>\n"
+            f"    <priority>{xml_escape(prio)}</priority>\n"
             f"  </url>"
         )
 
