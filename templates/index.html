@@ -538,18 +538,18 @@
       }
       if (heatImg && scanline) {
         const vp = document.getElementById("theatreViewport");
-        const vpH = vp ? vp.clientHeight : 440;
+        const vpW = vp ? vp.clientWidth : 440;
         if (idx === 0) {
-          gsap.to(scanline, { opacity: 0, y: 0, duration: 0.3, overwrite: true });
+          gsap.to(scanline, { opacity: 0, x: 0, duration: 0.45, ease: "power2.out", overwrite: true });
           gsap.to(heatImg, { clipPath: "inset(0px 100% 0px 0px)", duration: 0.45, ease: "power2.out", overwrite: true });
         } else if (idx === 1) {
-          gsap.to(scanline, { opacity: 1, y: Math.round(vpH * 0.46), duration: 0.45, ease: "power2.inOut", overwrite: true });
+          gsap.to(scanline, { opacity: 1, x: Math.round(vpW * 0.40), duration: 0.45, ease: "power2.out", overwrite: true });
           gsap.to(heatImg, { clipPath: "inset(0px 60% 0px 0px)", duration: 0.45, ease: "power2.out", overwrite: true });
         } else if (idx === 2) {
-          gsap.to(scanline, { opacity: 0.85, y: Math.round(vpH * 0.88), duration: 0.45, ease: "power2.inOut", overwrite: true });
+          gsap.to(scanline, { opacity: 0.75, x: Math.max(0, vpW - 2), duration: 0.45, ease: "power2.out", overwrite: true });
           gsap.to(heatImg, { clipPath: "inset(0px 0% 0px 0px)", duration: 0.45, ease: "power2.out", overwrite: true });
         } else {
-          gsap.to(scanline, { opacity: 0, duration: 0.3, overwrite: true });
+          gsap.to(scanline, { opacity: 0, x: Math.max(0, vpW - 2), duration: 0.3, overwrite: true });
           gsap.to(heatImg, { clipPath: "inset(0px 0% 0px 0px)", duration: 0.4, overwrite: true });
         }
       }

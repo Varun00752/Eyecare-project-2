@@ -850,11 +850,11 @@ h3, h4, h5, h6 {
 
 .ed-theatre__scanline {
   position: absolute;
-  left: 0;
-  right: 0;
   top: 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent 0%, var(--champagne) 50%, transparent 100%);
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: linear-gradient(180deg, transparent 0%, var(--champagne) 50%, transparent 100%);
   box-shadow: 0 0 18px rgba(197, 167, 125, 0.75);
   z-index: 4;
   opacity: 0;
