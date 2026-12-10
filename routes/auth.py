@@ -196,8 +196,8 @@ def _handle_portal_login(portal_role):
     if current_user.is_authenticated:
         return _redirect_for_role(current_user.role)
 
-    # Show quick demo credentials only on localhost for Patient/Hospital (never expose Admin credentials publicly)
-    is_vercel = bool(os.environ.get("VERCEL"))
+    # Show quick demo credentials for Patient/Hospital (never expose Admin credentials publicly)
+    disable_demo = os.environ.get("DISABLE_DEMO_LOGIN") == "1"
     demo_map = {
         "patient": ("patient@eyecare.com", "SEED_PATIENT_PASSWORD", "patient123"),
         "hospital": ("hospital1@eyecare.com", "SEED_HOSPITAL_PASSWORD", "hospital123"),
@@ -205,7 +205,7 @@ def _handle_portal_login(portal_role):
     demo_email = ""
     demo_password = ""
     demo_env_var = ""
-    if not is_vercel and portal_role in demo_map:
+    if not disable_demo and portal_role in demo_map:
         demo_email, demo_env_var, demo_default_pwd = demo_map[portal_role]
         demo_password = os.environ.get(demo_env_var) or demo_default_pwd
 

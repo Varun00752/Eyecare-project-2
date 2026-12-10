@@ -91,7 +91,7 @@
               </div>
             </div>
 
-            <button type="submit" class="btn btn-primary w-100 py-2 mb-3">
+            <button type="submit" class="btn btn-primary w-100 py-2 mb-3" id="portalLoginSubmit">
               Sign In to {{ portal_role|title }} Portal
             </button>
           </form>
@@ -108,9 +108,14 @@
                   <div class="text-dark">Email: <strong>{{ demo_email }}</strong></div>
                   <div class="text-dark">Password: <code>{{ demo_password }}</code></div>
                 </div>
-                <button type="button" class="btn btn-sm btn-outline-primary" id="autofillDemoBtn">
-                  Autofill Demo
-                </button>
+                <div class="d-flex flex-wrap gap-2">
+                  <button type="button" class="btn btn-sm btn-outline-primary" id="autofillDemoBtn">
+                    Autofill
+                  </button>
+                  <button type="button" class="btn btn-sm btn-primary" id="autoLoginDemoBtn">
+                    Auto Login
+                  </button>
+                </div>
               </div>
             </div>
           {% endif %}
@@ -154,19 +159,37 @@
     }
   });
 
+  {% if demo_email %}
   const autofillBtn = document.getElementById('autofillDemoBtn');
+  const autoLoginBtn = document.getElementById('autoLoginDemoBtn');
+  function fillDemoCredentials() {
+    const emailInput = document.getElementById('email');
+    const pwdInput = document.getElementById('password');
+    emailInput.value = {{ demo_email|tojson }};
+    const demoPwd = {{ demo_password|tojson }};
+    if (demoPwd) {
+      pwdInput.value = demoPwd;
+      return true;
+    }
+    pwdInput.focus();
+    return false;
+  }
   if (autofillBtn) {
-    autofillBtn.addEventListener('click', function () {
-      const emailInput = document.getElementById('email');
-      const pwdInput = document.getElementById('password');
-      emailInput.value = {{ demo_email|tojson }};
-      const demoPwd = {{ demo_password|tojson }};
-      if (demoPwd) {
-        pwdInput.value = demoPwd;
-      } else {
-        pwdInput.focus();
+    autofillBtn.addEventListener('click', fillDemoCredentials);
+  }
+  if (autoLoginBtn) {
+    autoLoginBtn.addEventListener('click', function () {
+      if (fillDemoCredentials()) {
+        const submitBtn = document.getElementById('portalLoginSubmit');
+        const loginForm = document.getElementById('portalLoginForm');
+        if (loginForm && typeof loginForm.requestSubmit === 'function') {
+          loginForm.requestSubmit(submitBtn || undefined);
+        } else if (submitBtn) {
+          submitBtn.click();
+        }
       }
     });
   }
+  {% endif %}
 </script>
 {% endblock %}

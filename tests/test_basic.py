@@ -483,3 +483,24 @@ def test_assistant_visible_only_when_authenticated(client):
     auth_chat = client.post("/api/chat", json={"message": "What do DR grades mean?"})
     assert auth_chat.status_code == 200
     assert "reply" in auth_chat.get_json()
+
+
+def test_demo_autologin_available_on_vercel_except_admin(client, monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    p_page = client.get("/login/patient")
+    assert p_page.status_code == 200
+    assert b"autofillDemoBtn" in p_page.data
+    assert b"autoLoginDemoBtn" in p_page.data
+    assert b"patient@eyecare.com" in p_page.data
+
+    h_page = client.get("/login/hospital")
+    assert h_page.status_code == 200
+    assert b"autofillDemoBtn" in h_page.data
+    assert b"autoLoginDemoBtn" in h_page.data
+    assert b"hospital1@eyecare.com" in h_page.data
+
+    a_page = client.get("/login/admin")
+    assert a_page.status_code == 200
+    assert b"autofillDemoBtn" not in a_page.data
+    assert b"autoLoginDemoBtn" not in a_page.data
+    assert b"admin@eyecare.com" not in a_page.data
