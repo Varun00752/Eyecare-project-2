@@ -498,23 +498,25 @@ def preprocess(path, img_size=300, mode="raw"):
 
 def overlay_heatmap(img_bgr, cam):
     """
-    Clinically clean intensity-weighted Grad-CAM overlay:
-    - Low-activation tissue (<0.15) keeps 100% natural retinal colors (no muddy blue haze)
-    - Black outer borders stay pure black (no navy letterbox wash)
-    - High-activation lesions/zones blend smoothly with COLORMAP_JET
+    Clinically readable Grad-CAM overlay:
+    - Outer black borders stay pure black (suppressed via smoothed foreground mask)
+    - Inside the retinal field, perceptual gamma + COLORMAP_JET renders cool blue/teal context (24% alpha)
+      ramping smoothly up to bright amber/crimson on high-activation lesions (74% peak alpha)
     """
+    h, w = img_bgr.shape[:2]
     base = np.float32(np.clip(img_bgr, 0, 255))
     cam_resized = cv2.resize(
         np.asarray(cam, dtype=np.float32),
-        (img_bgr.shape[1], img_bgr.shape[0]),
+        (w, h),
         interpolation=cv2.INTER_CUBIC,
     )
     cam_norm = np.clip(cam_resized, 0.0, 1.0)
-    heatmap_colored = cv2.applyColorMap(np.uint8(255 * cam_norm), cv2.COLORMAP_JET).astype(np.float32)
+    cam_vis = np.power(cam_norm, 0.68)
+    heatmap_colored = cv2.applyColorMap(np.uint8(255 * cam_vis), cv2.COLORMAP_JET).astype(np.float32)
 
-    # Smooth activation threshold so only meaningful attention tints the fundus
-    alpha = np.clip((cam_norm - 0.15) / 0.85, 0.0, 1.0)
-    alpha = (alpha ** 1.1) * 0.62
+    gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
+    fg_mask = cv2.GaussianBlur((gray > 14).astype(np.float32), (0, 0), sigmaX=max(2.0, min(h, w) * 0.008))
+    alpha = (0.24 + 0.50 * np.power(cam_vis, 0.85)) * fg_mask
     alpha_3c = alpha[:, :, None]
 
     blended = base * (1.0 - alpha_3c) + heatmap_colored * alpha_3c

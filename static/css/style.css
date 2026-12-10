@@ -818,11 +818,18 @@ h3, h4, h5, h6 {
 
 .ed-theatre__stage {
   position: relative;
-  aspect-ratio: 1 / 1;
-  max-width: 520px;
+  max-width: 500px;
   width: 100%;
   margin: 0 auto;
   border: 1px solid var(--theatre-border);
+  background: #0D110F;
+  overflow: hidden;
+}
+
+.ed-theatre__viewport {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  width: 100%;
   background: #0D110F;
   overflow: hidden;
 }
@@ -838,7 +845,7 @@ h3, h4, h5, h6 {
 
 .ed-theatre__img-heat {
   clip-path: inset(0 100% 0 0);
-  opacity: 0.92;
+  opacity: 0.96;
 }
 
 .ed-theatre__scanline {
@@ -855,14 +862,9 @@ h3, h4, h5, h6 {
 }
 
 .ed-theatre__hud {
-  position: absolute;
-  left: 1rem;
-  right: 1rem;
-  bottom: 1rem;
-  z-index: 5;
-  background: rgba(20, 25, 23, 0.88);
-  border: 1px solid var(--theatre-border);
-  padding: 0.85rem 1rem;
+  background: rgba(20, 25, 23, 0.95);
+  border-top: 1px solid var(--theatre-border);
+  padding: 0.9rem 1.15rem;
   display: flex;
   justify-content: space-between;
   align-items: center;

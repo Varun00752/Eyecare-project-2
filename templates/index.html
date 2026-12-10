@@ -174,18 +174,20 @@
 
         <div class="ed-theatre__sticky">
           <div class="ed-theatre__stage" id="theatreStage">
-            <img
-              src="{{ url_for('static', filename='img/grade-2.png', v='3') }}"
-              alt="Sample retinal fundus photograph"
-              class="ed-theatre__img-base"
-            >
-            <img
-              src="{{ url_for('static', filename='img/sample-heatmap.png', v='3') }}"
-              alt="Grad-CAM attention heatmap overlay"
-              class="ed-theatre__img-heat"
-              id="theatreHeatImg"
-            >
-            <div class="ed-theatre__scanline" id="theatreScanline"></div>
+            <div class="ed-theatre__viewport" id="theatreViewport">
+              <img
+                src="{{ url_for('static', filename='img/grade-2.png', v='4') }}"
+                alt="Sample retinal fundus photograph"
+                class="ed-theatre__img-base"
+              >
+              <img
+                src="{{ url_for('static', filename='img/sample-heatmap.png', v='4') }}"
+                alt="Grad-CAM attention heatmap overlay"
+                class="ed-theatre__img-heat"
+                id="theatreHeatImg"
+              >
+              <div class="ed-theatre__scanline" id="theatreScanline"></div>
+            </div>
             <div class="ed-theatre__hud">
               <div>
                 <div class="ed-theatre__hud-label" id="theatreHudLabel">Stage 01 &bull; Validation</div>
@@ -214,11 +216,11 @@
     <div class="ed-grades__grid">
       <div class="ed-grades__sticky">
         <div class="ed-grades__visual-frame" id="gradeVisualFrame">
-          <img src="{{ url_for('static', filename='img/grade-0.png', v='3') }}" alt="Grade 0 No DR fundus" class="ed-grades__visual-img is-active" data-grade-img="0">
-          <img src="{{ url_for('static', filename='img/grade-1.png', v='3') }}" alt="Grade 1 Mild NPDR fundus" class="ed-grades__visual-img" data-grade-img="1">
-          <img src="{{ url_for('static', filename='img/grade-2.png', v='3') }}" alt="Grade 2 Moderate NPDR fundus" class="ed-grades__visual-img" data-grade-img="2">
-          <img src="{{ url_for('static', filename='img/grade-3.png', v='3') }}" alt="Grade 3 Severe NPDR fundus" class="ed-grades__visual-img" data-grade-img="3">
-          <img src="{{ url_for('static', filename='img/grade-4.png', v='3') }}" alt="Grade 4 Proliferative DR fundus" class="ed-grades__visual-img" data-grade-img="4">
+          <img src="{{ url_for('static', filename='img/grade-0.png', v='4') }}" alt="Grade 0 No DR fundus" class="ed-grades__visual-img is-active" data-grade-img="0">
+          <img src="{{ url_for('static', filename='img/grade-1.png', v='4') }}" alt="Grade 1 Mild NPDR fundus" class="ed-grades__visual-img" data-grade-img="1">
+          <img src="{{ url_for('static', filename='img/grade-2.png', v='4') }}" alt="Grade 2 Moderate NPDR fundus" class="ed-grades__visual-img" data-grade-img="2">
+          <img src="{{ url_for('static', filename='img/grade-3.png', v='4') }}" alt="Grade 3 Severe NPDR fundus" class="ed-grades__visual-img" data-grade-img="3">
+          <img src="{{ url_for('static', filename='img/grade-4.png', v='4') }}" alt="Grade 4 Proliferative DR fundus" class="ed-grades__visual-img" data-grade-img="4">
         </div>
         <div class="d-flex justify-content-between align-items-center small text-muted px-1">
           <span id="gradeVisualCaption">Grade 0 — Healthy Retinal Vasculature</span>
@@ -531,14 +533,16 @@
         hudValue.textContent = hudStates[idx].value;
       }
       if (heatImg && scanline) {
+        const vp = document.getElementById("theatreViewport");
+        const vpH = vp ? vp.clientHeight : 440;
         if (idx === 0) {
           gsap.to(scanline, { opacity: 0, y: 0, duration: 0.3 });
           gsap.to(heatImg, { clipPath: "inset(0 100% 0 0)", duration: 0.45, ease: "power2.out" });
         } else if (idx === 1) {
-          gsap.to(scanline, { opacity: 1, y: 180, duration: 0.5, ease: "power2.inOut" });
-          gsap.to(heatImg, { clipPath: "inset(0 65% 0 0)", duration: 0.45, ease: "power2.out" });
+          gsap.to(scanline, { opacity: 1, y: Math.round(vpH * 0.46), duration: 0.5, ease: "power2.inOut" });
+          gsap.to(heatImg, { clipPath: "inset(0 60% 0 0)", duration: 0.45, ease: "power2.out" });
         } else if (idx === 2) {
-          gsap.to(scanline, { opacity: 1, y: 340, duration: 0.5, ease: "power2.inOut" });
+          gsap.to(scanline, { opacity: 0.85, y: Math.round(vpH * 0.88), duration: 0.5, ease: "power2.inOut" });
           gsap.to(heatImg, { clipPath: "inset(0 0% 0 0)", duration: 0.5, ease: "power2.out" });
         } else {
           gsap.to(scanline, { opacity: 0, duration: 0.3 });
