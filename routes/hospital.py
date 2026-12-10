@@ -1,8 +1,12 @@
-from flask import Blueprint, render_template, redirect, url_for, flash, request, abort
+import io
+import os
+import uuid
+from PIL import Image
+from flask import Blueprint, render_template, redirect, url_for, flash, request, abort, current_app
 from flask_login import login_required, current_user
 from sqlalchemy.orm import joinedload
 from routes.auth import role_required
-from models import db, Hospital, Patient, Procedure, HospitalProcedure, Appointment, Scan
+from models import db, Hospital, Patient, Procedure, HospitalProcedure, Appointment, Scan, ScanMedia
 
 hospital_bp = Blueprint("hospital", __name__, url_prefix="/hospital")
 
@@ -49,6 +53,51 @@ def profile():
         hospital.address = request.form.get("address", "").strip()
         hospital.phone = request.form.get("phone", "").strip()
         hospital.description = request.form.get("description", "").strip()
+
+        photo = request.files.get("photo")
+        if photo and photo.filename:
+            ext = photo.filename.rsplit(".", 1)[1].lower() if "." in photo.filename else ""
+            if ext not in {"png", "jpg", "jpeg", "webp"}:
+                flash("Invalid photo format. Allowed formats: PNG, JPG, JPEG, WebP.", "danger")
+                return redirect(url_for("hospital.profile"))
+
+            raw_bytes = photo.read()
+            if len(raw_bytes) > current_app.config["MAX_CONTENT_LENGTH"]:
+                flash("Hospital photo exceeds the 10 MB size limit.", "danger")
+                return redirect(url_for("hospital.profile"))
+
+            try:
+                im = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
+                w, h = im.size
+                if w < 100 or h < 60:
+                    raise ValueError("Image resolution too small.")
+                target_ratio = 16.0 / 9.0
+                if (w / float(h)) > target_ratio:
+                    new_w = int(round(h * target_ratio))
+                    left = (w - new_w) // 2
+                    im = im.crop((left, 0, left + new_w, h))
+                else:
+                    new_h = int(round(w / target_ratio))
+                    top = max(0, int((h - new_h) * 0.35))
+                    im = im.crop((0, top, w, min(h, top + new_h)))
+                im = im.resize((640, 360), Image.Resampling.LANCZOS)
+
+                out_buf = io.BytesIO()
+                im.save(out_buf, format="WEBP", quality=84, method=6)
+                webp_bytes = out_buf.getvalue()
+            except Exception:
+                flash("Could not process the uploaded image. Please upload a valid PNG, JPG, or WebP photo.", "danger")
+                return redirect(url_for("hospital.profile"))
+
+            filename = f"hospital_{hospital.id}_{uuid.uuid4().hex[:10]}.webp"
+            upload_dir = current_app.config["UPLOAD_FOLDER"]
+            os.makedirs(upload_dir, exist_ok=True)
+            with open(os.path.join(upload_dir, filename), "wb") as f:
+                f.write(webp_bytes)
+
+            db.session.add(ScanMedia(filename=filename, mimetype="image/webp", data=webp_bytes))
+            hospital.image_url = url_for("serve_upload", filename=filename)
+
         db.session.commit()
         flash("Hospital profile updated successfully.", "success")
         return redirect(url_for("hospital.profile"))

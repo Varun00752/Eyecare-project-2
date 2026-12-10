@@ -535,3 +535,62 @@ def test_hospitals_directory_renders_verified_images_and_placeholder_fallback(ap
     assert b"/static/img/hospitals/dr-shroffs-delhi.webp" in resp.data
     assert b"/static/img/hospitals/placeholder.svg" in resp.data
     assert b'alt="Fallback Eye Clinic' in resp.data
+
+
+def test_hospital_can_upload_profile_photo_and_display_in_directory(app_and_client, tmp_path):
+    app, client = app_and_client
+    app.config["UPLOAD_FOLDER"] = str(tmp_path / "uploads")
+    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+
+    login_r = client.post(
+        "/login/hospital",
+        data={"email": "hospital1@eyecare.com", "password": "TestHospitalPass123!"},
+        follow_redirects=False,
+    )
+    assert login_r.status_code == 302
+
+    # Reject corrupt image upload cleanly without breaking existing photo
+    import io
+    bad_resp = client.post(
+        "/hospital/profile",
+        data={
+            "name": "Narayana Nethralaya",
+            "city": "Bengaluru",
+            "photo": (io.BytesIO(b"not-an-image"), "bad.jpg"),
+        },
+        content_type="multipart/form-data",
+        follow_redirects=True,
+    )
+    assert bad_resp.status_code == 200
+    assert b"Could not process the uploaded image" in bad_resp.data
+
+    # Upload valid image -> saved as 640x360 WebP & shown on /hospitals
+    sample_img = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "test_assets", "retina_normal.png"))
+    with open(sample_img, "rb") as f:
+        ok_resp = client.post(
+            "/hospital/profile",
+            data={
+                "name": "Narayana Nethralaya",
+                "city": "Bengaluru",
+                "photo": (f, "hospital_front.png"),
+            },
+            content_type="multipart/form-data",
+            follow_redirects=True,
+        )
+    assert ok_resp.status_code == 200
+    assert b"Hospital profile updated successfully" in ok_resp.data
+
+    from models import Hospital
+    with app.app_context():
+        hosp = Hospital.query.filter_by(name="Narayana Nethralaya").first()
+        assert hosp.image_url.startswith("/media/uploads/hospital_")
+        assert hosp.image_url.endswith(".webp")
+        media_url = hosp.image_url
+
+    img_resp = client.get(media_url)
+    assert img_resp.status_code == 200
+    assert img_resp.mimetype == "image/webp"
+
+    dir_resp = client.get("/hospitals")
+    assert dir_resp.status_code == 200
+    assert media_url.encode() in dir_resp.data
