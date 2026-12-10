@@ -52,9 +52,34 @@ def _ensure_schema_updates():
         if "metrics_json" not in scan_cols:
             statements.append("ALTER TABLE scans ADD COLUMN metrics_json TEXT")
 
+    if "hospitals" in table_names:
+        hosp_cols = {col["name"] for col in inspector.get_columns("hospitals")}
+        if "image_url" not in hosp_cols:
+            statements.append("ALTER TABLE hospitals ADD COLUMN image_url VARCHAR(500)")
+
     for stmt in statements:
         try:
             db.session.execute(text(stmt))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
+    # Non-destructively attach verified local WebP photos for seeded hospitals missing image_url
+    if "hospitals" in table_names:
+        verified_hospital_photos = {
+            "Narayana Nethralaya": "/static/img/hospitals/narayana-nethralaya-bengaluru.webp",
+            "Sankara Eye Hospital": "/static/img/hospitals/sankara-eye-bengaluru.webp",
+            "Aravind Eye Hospital": "/static/img/hospitals/aravind-eye-chennai.webp",
+            "Dr. Agarwal's Eye Hospital": "/static/img/hospitals/dr-agarwals-chennai.webp",
+            "LV Prasad Eye Institute (LVPEI)": "/static/img/hospitals/lvpei-hyderabad.webp",
+            "Dr. Shroff's Charity Eye Hospital": "/static/img/hospitals/dr-shroffs-delhi.webp",
+        }
+        try:
+            for h_name, img_path in verified_hospital_photos.items():
+                db.session.execute(
+                    text("UPDATE hospitals SET image_url = :img WHERE name = :name AND (image_url IS NULL OR image_url = '')"),
+                    {"img": img_path, "name": h_name},
+                )
             db.session.commit()
         except Exception:
             db.session.rollback()

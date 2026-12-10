@@ -71,10 +71,21 @@
 
   {% if hospitals %}
     <div class="row g-4">
+      {% set fallback_img = url_for('static', filename='img/hospitals/placeholder.svg') %}
       {% for h in hospitals %}
         <div class="col-md-6 col-lg-4 ed-reveal" data-delay="{{ (loop.index0 % 3) * 0.08 }}">
           <article class="ed-hospital-card h-100">
             <div>
+              <div class="ed-hospital-card__media">
+                <img
+                  src="{{ h.image_url or fallback_img }}"
+                  alt="{{ h.name }} — {{ h.city }}"
+                  class="ed-hospital-card__img"
+                  loading="{{ 'lazy' if loop.index0 >= 3 else 'eager' }}"
+                  decoding="async"
+                  onerror="this.onerror=null;this.src='{{ fallback_img }}';"
+                >
+              </div>
               <div class="d-flex justify-content-between align-items-center mb-2">
                 <span class="ed-hospital-card__city mb-0">{{ h.city }}</span>
                 <span class="badge badge-teal">Approved</span>

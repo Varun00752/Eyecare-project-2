@@ -139,6 +139,7 @@ def populate_seed_data():
             "city": "Bengaluru",
             "address": "121/C, Chord Road, 1st R Block, Rajajinagar, Bengaluru, Karnataka 560010",
             "phone": "+91 80 6612 1641",
+            "image_url": "/static/img/hospitals/narayana-nethralaya-bengaluru.webp",
             "description": "Super-specialty eye hospital renowned for advanced vitreoretinal surgery, diabetic retinopathy management, and femto-cataract care.",
             "procedures": {
                 "Eye Checkup": (500, 1000),
@@ -157,6 +158,7 @@ def populate_seed_data():
             "city": "Bengaluru",
             "address": "Varthur Main Road, Kundalahalli Gate, Bengaluru, Karnataka 560037",
             "phone": "+91 80 2854 2727",
+            "image_url": "/static/img/hospitals/sankara-eye-bengaluru.webp",
             "description": "NABH-accredited non-profit tertiary eye institute delivering high-quality retinal, cataract, and refractive surgeries.",
             "procedures": {
                 "Eye Checkup": (400, 800),
@@ -175,6 +177,7 @@ def populate_seed_data():
             "city": "Chennai",
             "address": "Poonamallee High Road, Noombal, Chennai, Tamil Nadu 600077",
             "phone": "+91 44 4095 6100",
+            "image_url": "/static/img/hospitals/aravind-eye-chennai.webp",
             "description": "World-famous ophthalmic network specializing in cost-effective high-volume cataract and vitreoretinal clinical treatments.",
             "procedures": {
                 "Eye Checkup": (300, 600),
@@ -192,6 +195,7 @@ def populate_seed_data():
             "city": "Chennai",
             "address": "19, Cathedral Road, Gopalapuram, Chennai, Tamil Nadu 600086",
             "phone": "+91 44 4344 2400",
+            "image_url": "/static/img/hospitals/dr-agarwals-chennai.webp",
             "description": "Pioneering ophthalmic institution renowned for Glued IOL, PDEK cornea surgery, and dedicated Diabetic Retinopathy treatment units.",
             "procedures": {
                 "Eye Checkup": (600, 1200),
@@ -210,6 +214,7 @@ def populate_seed_data():
             "city": "Hyderabad",
             "address": "Kallam Anji Reddy Campus, Road No 2, Banjara Hills, Hyderabad, Telangana 500034",
             "phone": "+91 40 6810 2020",
+            "image_url": "/static/img/hospitals/lvpei-hyderabad.webp",
             "description": "WHO Collaborating Centre for Prevention of Blindness; global leader in retinal research, cornea transplants, and pediatric eye care.",
             "procedures": {
                 "Eye Checkup": (500, 1100),
@@ -229,6 +234,7 @@ def populate_seed_data():
             "city": "Delhi",
             "address": "5027, Kedar Nath Road, Daryaganj, New Delhi, Delhi 110002",
             "phone": "+91 11 4352 4444",
+            "image_url": "/static/img/hospitals/dr-shroffs-delhi.webp",
             "description": "Historic, prestigious eye and ENT hospital in Old Delhi offering advanced subspecialty ophthalmic and vitreoretinal laser treatment.",
             "procedures": {
                 "Eye Checkup": (400, 750),
@@ -262,6 +268,7 @@ def populate_seed_data():
                 address=hdata["address"],
                 phone=hdata["phone"],
                 description=hdata["description"],
+                image_url=hdata.get("image_url"),
                 approved=1  # Pre-approved sample hospital
             )
             db.session.add(hospital)

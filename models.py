@@ -56,6 +56,7 @@ class Hospital(db.Model):
     address = db.Column(db.String(255))
     phone = db.Column(db.String(30))
     description = db.Column(db.Text)
+    image_url = db.Column(db.String(500))
     approved = db.Column(db.Integer, default=0, index=True)  # 0 pending, 1 approved, 2 rejected
 
     # Relationships

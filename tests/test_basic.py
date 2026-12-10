@@ -504,3 +504,34 @@ def test_demo_autologin_available_on_vercel_except_admin(client, monkeypatch):
     assert b"autofillDemoBtn" not in a_page.data
     assert b"autoLoginDemoBtn" not in a_page.data
     assert b"admin@eyecare.com" not in a_page.data
+
+
+def test_hospitals_directory_renders_verified_images_and_placeholder_fallback(app_and_client):
+    app, client = app_and_client
+    from models import Hospital
+    with app.app_context():
+        user = User(name="Fallback Eye Clinic", email="fallback@eyecare.com", role="hospital")
+        user.set_password("FallbackPass123!")
+        db.session.add(user)
+        db.session.flush()
+        db.session.add(Hospital(
+            user_id=user.id,
+            name="Fallback Eye Clinic",
+            city="Kochi",
+            address="MG Road, Kochi",
+            phone="+91 484 0000000",
+            image_url=None,
+            approved=1,
+        ))
+        db.session.commit()
+
+    resp = client.get("/hospitals")
+    assert resp.status_code == 200
+    assert b"/static/img/hospitals/narayana-nethralaya-bengaluru.webp" in resp.data
+    assert b"/static/img/hospitals/sankara-eye-bengaluru.webp" in resp.data
+    assert b"/static/img/hospitals/aravind-eye-chennai.webp" in resp.data
+    assert b"/static/img/hospitals/dr-agarwals-chennai.webp" in resp.data
+    assert b"/static/img/hospitals/lvpei-hyderabad.webp" in resp.data
+    assert b"/static/img/hospitals/dr-shroffs-delhi.webp" in resp.data
+    assert b"/static/img/hospitals/placeholder.svg" in resp.data
+    assert b'alt="Fallback Eye Clinic' in resp.data
