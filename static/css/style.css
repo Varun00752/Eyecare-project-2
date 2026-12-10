@@ -252,14 +252,23 @@ h3, h4, h5, h6 {
   color: var(--forest);
 }
 
-.ed-navbar .nav-link.active::after {
+.ed-navbar .nav-link:not(.dropdown-toggle)::after {
   content: "";
   position: absolute;
   left: 0.95rem;
   right: 0.95rem;
   bottom: 0.15rem;
-  height: 1px;
+  height: 1.5px;
   background: var(--champagne);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ed-navbar .nav-link:not(.dropdown-toggle):hover::after,
+.ed-navbar .nav-link:not(.dropdown-toggle):focus-visible::after,
+.ed-navbar .nav-link.active:not(.dropdown-toggle)::after {
+  transform: scaleX(1);
 }
 
 /* ==========================================================================
@@ -1263,6 +1272,42 @@ h3, h4, h5, h6 {
   border-top: 1px solid var(--soft-grey);
   padding: 3rem 0 5.25rem;
   color: var(--charcoal-soft);
+}
+
+.ed-footer a,
+.ed-hero__copy a:not(.btn) {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 2px;
+  transition: color 0.25s ease;
+}
+
+.ed-footer a::after,
+.ed-hero__copy a:not(.btn)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background: var(--forest);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ed-footer a:hover,
+.ed-footer a:focus-visible,
+.ed-hero__copy a:not(.btn):hover,
+.ed-hero__copy a:not(.btn):focus-visible {
+  color: var(--forest) !important;
+}
+
+.ed-footer a:hover::after,
+.ed-footer a:focus-visible::after,
+.ed-hero__copy a:not(.btn):hover::after,
+.ed-hero__copy a:not(.btn):focus-visible::after {
+  transform: scaleX(1);
 }
 
 a:focus-visible,
