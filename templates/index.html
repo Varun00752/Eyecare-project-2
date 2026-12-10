@@ -175,12 +175,12 @@
         <div class="ed-theatre__sticky">
           <div class="ed-theatre__stage" id="theatreStage">
             <img
-              src="{{ url_for('static', filename='img/grade-2.png') }}"
+              src="{{ url_for('static', filename='img/grade-2.png', v='3') }}"
               alt="Sample retinal fundus photograph"
               class="ed-theatre__img-base"
             >
             <img
-              src="{{ url_for('static', filename='img/sample-heatmap.png') }}"
+              src="{{ url_for('static', filename='img/sample-heatmap.png', v='3') }}"
               alt="Grad-CAM attention heatmap overlay"
               class="ed-theatre__img-heat"
               id="theatreHeatImg"
@@ -214,11 +214,11 @@
     <div class="ed-grades__grid">
       <div class="ed-grades__sticky">
         <div class="ed-grades__visual-frame" id="gradeVisualFrame">
-          <img src="{{ url_for('static', filename='img/grade-0.png') }}" alt="Grade 0 No DR fundus" class="ed-grades__visual-img is-active" data-grade-img="0">
-          <img src="{{ url_for('static', filename='img/grade-1.png') }}" alt="Grade 1 Mild NPDR fundus" class="ed-grades__visual-img" data-grade-img="1">
-          <img src="{{ url_for('static', filename='img/grade-2.png') }}" alt="Grade 2 Moderate NPDR fundus" class="ed-grades__visual-img" data-grade-img="2">
-          <img src="{{ url_for('static', filename='img/grade-3.png') }}" alt="Grade 3 Severe NPDR fundus" class="ed-grades__visual-img" data-grade-img="3">
-          <img src="{{ url_for('static', filename='img/grade-4.png', v='2') }}" alt="Grade 4 Proliferative DR fundus" class="ed-grades__visual-img" data-grade-img="4">
+          <img src="{{ url_for('static', filename='img/grade-0.png', v='3') }}" alt="Grade 0 No DR fundus" class="ed-grades__visual-img is-active" data-grade-img="0">
+          <img src="{{ url_for('static', filename='img/grade-1.png', v='3') }}" alt="Grade 1 Mild NPDR fundus" class="ed-grades__visual-img" data-grade-img="1">
+          <img src="{{ url_for('static', filename='img/grade-2.png', v='3') }}" alt="Grade 2 Moderate NPDR fundus" class="ed-grades__visual-img" data-grade-img="2">
+          <img src="{{ url_for('static', filename='img/grade-3.png', v='3') }}" alt="Grade 3 Severe NPDR fundus" class="ed-grades__visual-img" data-grade-img="3">
+          <img src="{{ url_for('static', filename='img/grade-4.png', v='3') }}" alt="Grade 4 Proliferative DR fundus" class="ed-grades__visual-img" data-grade-img="4">
         </div>
         <div class="d-flex justify-content-between align-items-center small text-muted px-1">
           <span id="gradeVisualCaption">Grade 0 — Healthy Retinal Vasculature</span>
